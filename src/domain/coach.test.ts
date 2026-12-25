@@ -13,9 +13,9 @@ const read = (over: Record<string, unknown>, wrap = (s: string) => s) =>
 it('spells out the board, the attacks and both lines, without names', () => {
   const text = coachPrompt(before, played, blunder, 'A reason.')
   expect(text).toContain('- White queen on f3: attacked by knight on e5; defended by pawn on g2')
-  expect(text).toContain('THE MISTAKE: 21. a3 (White pawn a2 to a3). The win chance fell from 90% to 5%.')
-  expect(text).toContain('- 21... Nxf3+ (Black knight e5 to f3, takes a queen, check)')
-  expect(text).toContain('- 21. Qe2 (White queen f3 to e2)')
+  expect(text).toContain('THE MISTAKE: 21. a3 (White pawn a2 to a3). From a3 it attacks: nothing; defends: nothing.\nThe win chance fell from 90% to 5%.')
+  expect(text).toContain('- 21... Nxf3+ (Black knight e5 to f3, takes a queen, check). From f3 it attacks: pawn on h2; defends: nothing')
+  expect(text).toContain('- 21. Qe2 (White queen f3 to e2). From e2 it attacks: knight on e5; defends: pawn on a2, pawn on f2')
   expect(text).toContain('Proven on the board: A reason.')
 })
 
@@ -33,6 +33,11 @@ it('refuses invented moves and pieces', () => {
   expect(read({ bad: 'Black plays Bxh2+ and wins.' })).toBeUndefined()
   expect(read({ bad: 'Your bishop on c4 is lost.' })).toBeUndefined()
   expect(read({ good: 'It prepares O-O-O.' })).toBeUndefined()
+})
+
+it('refuses an answer written as the opponent, but allows "I" in the question', () => {
+  expect(read({ bad: 'This lets me take your queen.' })).toBeUndefined()
+  expect(read({ habit: 'What can they take if I play this?' })).toBeDefined()
 })
 
 it('refuses missing, broken or endless answers', () => {

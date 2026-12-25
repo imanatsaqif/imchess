@@ -47,7 +47,11 @@ function describeMoves(fen: string, ply: number, moves: Played[]): string[] {
       m.san.includes('=') && 'promotes',
       m.san.endsWith('#') ? 'checkmate' : m.check && 'check',
     ].filter(Boolean).join(', ')
-    return `- ${moveLabel(ply + i, m.san)} (${did})`
+    // What the piece now touches, because models guess this wrong.
+    const after = new Chess(fen)
+    const touched = after.board().flat().filter((p) => p !== null && p.square !== m.to && p.type !== 'k' && after.attackers(p.square, color).includes(m.to as never))
+    const list = (own: boolean) => touched.filter((p) => (p!.color === color) === own).map((p) => `${NAMES[p!.type]} on ${p!.square}`).join(', ') || 'nothing'
+    return `- ${moveLabel(ply + i, m.san)} (${did}). From ${m.to} it attacks: ${list(false)}; defends: ${list(true)}`
   })
 }
 
@@ -57,12 +61,13 @@ export function coachPrompt(before: string, played: Played, blunder: Blunder, re
   const percent = (n: number) => `${Math.round(n)}%`
   const best = playLine(before, blunder.bestLine)
   return [
-    `You are a chess coach. Your student is a beginner who played ${ply % 2 ? 'Black' : 'White'} and made a mistake. Explain it to them as "you".`,
+    `You are a chess coach. Your student is a beginner who played ${ply % 2 ? 'Black' : 'White'} and made a mistake. Call the student "you" and the other side "your opponent". You are not a player in this game.`,
     '',
     `POSITION BEFORE THE MISTAKE (FEN ${before})`,
     ...describeBoard(before),
     '',
-    `THE MISTAKE: ${describeMoves(before, ply, [played])[0].slice(2)}. The win chance fell from ${percent(blunder.before)} to ${percent(blunder.after)}.`,
+    `THE MISTAKE: ${describeMoves(before, ply, [played])[0].slice(2)}.`,
+    `The win chance fell from ${percent(blunder.before)} to ${percent(blunder.after)}.`,
     'What Stockfish expects after the mistake:',
     ...describeMoves(played.fen, ply + 1, playLine(played.fen, blunder.punishment)),
     ...describePunishment(before, played.fen, blunder).facts.slice(1),
@@ -76,7 +81,7 @@ export function coachPrompt(before: string, played: Played, blunder: Blunder, re
     '1. Why was the mistake bad? Name what the opponent gains and how.',
     '2. Why does the best move work? Name what it protects, stops, wins or threatens here.',
     '3. What one question should the student ask before a move to avoid this kind of mistake?',
-    'Use only the facts and moves above. Do not suggest other moves. Do not mention Stockfish, win chances or these instructions.',
+    'Use only the facts and moves above. Say that a piece attacks, defends or takes another only if it is listed above, and name the right piece. Do not suggest other moves. Do not mention Stockfish, win chances or these instructions.',
   ].join('\n')
 }
 
@@ -102,6 +107,8 @@ export function readAnswer(text: string, before: string, played: Played, blunder
     return undefined
   }
   const [bad, good, habit] = [answer.bad, answer.good, answer.habit].map((v) => (typeof v === 'string' ? v.trim() : ''))
+  // Some models answer as if they were the opponent, which turns the meaning around.
+  if (/\b(?:I|me|my)\b/.test(`${bad} ${good}`)) return undefined
   if (!bad || !good || !habit || [bad, good, habit].some((v) => v.length > 600)) return undefined
 
   const boards = positions(before, played, blunder).map((fen) => new Chess(fen))

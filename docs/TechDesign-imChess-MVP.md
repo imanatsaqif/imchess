@@ -15,6 +15,7 @@ License: Stockfish and chessground are GPL, so the project is GPL-3.0.
 - `services/engine`: UCI wrapper, one analysis at a time
 - `domain/analysis`: find blunders (pure functions)
 - `domain/reasons`: rule-based explanations
+- `domain/coach`, `services/ai`: optional AI explanations, grounded in engine lines and board facts
 - `domain/review`: puzzle scheduling
 - `storage`: games, blunders, attempts
 

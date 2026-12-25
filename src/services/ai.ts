@@ -15,10 +15,11 @@ export const saveKeys = (keys: AiKeys) => localStorage.setItem(KEYS, JSON.string
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 const OPENROUTER = 'https://openrouter.ai/api/v1/chat/completions'
 
-/** Tried in order. All are free; Gemini counts its limit per model. */
+/** Tried in order: best explanations first, then faster models that are free more often. Gemini counts its limit per model. */
 const ATTEMPTS: { by: keyof AiKeys; url: string; model: string; name: string }[] = [
-  { by: 'gemini', url: GEMINI, model: 'gemini-3.8-flash', name: 'Gemini' },
   { by: 'gemini', url: GEMINI, model: 'gemini-3.6-flash', name: 'Gemini' },
+  { by: 'gemini', url: GEMINI, model: 'gemini-3.5-flash-lite', name: 'Gemini Lite' },
+  { by: 'gemini', url: GEMINI, model: 'gemini-3.1-flash-lite', name: 'Gemini Lite' },
   { by: 'openrouter', url: OPENROUTER, model: 'z-ai/glm-5.3:free', name: 'GLM' },
   { by: 'openrouter', url: OPENROUTER, model: 'google/gemma-4-31b-it:free', name: 'Gemma' },
 ]
@@ -29,8 +30,8 @@ async function ask(url: string, key: string, model: string, prompt: string, sign
     response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' } }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' }, reasoning_effort: 'low' }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
     })
   } catch {
     throw new AiError('offline')

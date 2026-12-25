@@ -21,23 +21,23 @@ afterEach(() => vi.unstubAllGlobals())
 it('uses the first AI, and only that one, when it answers well', async () => {
   const models = serve('ok')
   expect(await ask()).toEqual({ t: 'ok', model: 'Gemini' })
-  expect(models).toEqual(['gemini-3.8-flash'])
+  expect(models).toEqual(['gemini-3.6-flash'])
 })
 
 it('moves on after a limit, a dead connection or an answer that fails the check', async () => {
-  const models = serve(429, 'bad', new TypeError('net'), 'ok')
+  const models = serve(429, 'bad', 429, new TypeError('net'), 'ok')
   expect(await ask()).toEqual({ t: 'ok', model: 'Gemma' })
-  expect(models).toHaveLength(4)
+  expect(models).toHaveLength(5)
 })
 
 it('does not retry a refused key, but still uses the backup', async () => {
   const models = serve(400, 'ok')
   expect(await ask()).toEqual({ t: 'ok', model: 'GLM' })
-  expect(models).toEqual(['gemini-3.8-flash', 'z-ai/glm-5.3:free'])
+  expect(models).toEqual(['gemini-3.6-flash', 'z-ai/glm-5.3:free'])
 })
 
 it('reports the first problem when nothing works', async () => {
-  serve(429, 500)
+  serve(429, 500, 500)
   expect(await ask({ gemini: 'g' })).toBe('limit')
   serve(401)
   expect(await ask({ openrouter: 'o' })).toBe('bad-key')

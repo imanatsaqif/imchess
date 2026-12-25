@@ -189,3 +189,17 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Done: that sentence is gone. The text now starts with the opponent's best reply, by name, and says to tap Punishment. It still claims no cause. It no longer states when no material is lost.
 - How it was checked, and by whom: the AI ran the unit tests and the build. The owner has not seen the new text yet.
 - Next: the owner decides on explaining the best move and on optional AI.
+
+## 2026-12-26: "Explain why" with free AI
+- Asked: the owner found answers confusing without a "why" and wanted AI built in. They approved sending positions to free AI services, with automatic switching between them.
+- Done: "Explain why" gives three short parts: why the move was bad, why the best move works, and a question for next time. Stockfish still chooses the moves. The prompt spells out the board and what each moved piece attacks and defends. The app refuses answers that name impossible moves, misplaced pieces, or speak as the opponent. Order: Gemini 3.6 Flash, 3.5 and 3.1 Flash-Lite, then GLM and Gemma through OpenRouter. Explanations are saved. Keys are the owner's own and stay in the browser.
+- How it was checked, and by whom: the AI ran 90 unit tests, and tested the screens with a fake AI, then with real ones on real blunders from the owner's games. The AI compared each answer with the board:
+
+| Final version | Answers | False claims | Time |
+|---|---|---|---|
+| Gemini 3.6 Flash | 10 | 0, with 2 loosely worded | 12 to 18 s |
+| Gemini Flash-Lite (3.5 and 3.1) | 12 | 1 | 1 to 3 s |
+
+- What went wrong (including AI mistakes): the first choice, Gemini 3.8, was overloaded or timed out in every test and was dropped. In the first round, models claimed attacks that did not exist; listing attacks and defences for every move reduced this. One answer was written as the opponent; now refused. The AI first called an answer correct that had a wrong detail, found on a second reading.
+- Known limits: Google allows 20 free requests a day for 3.6 Flash. Every OpenRouter model tried was overloaded, so that backup has never given a real answer yet. Wrong ideas can still pass the check. The checking was done by the same AI that built it.
+- Next: owner tries it on the phone, then step 6, puzzles.
