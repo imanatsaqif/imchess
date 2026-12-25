@@ -20,6 +20,10 @@ export type Blunder = {
   best?: string
   /** How the opponent could answer the blunder, in UCI. */
   punishment: string[]
+  /** The engine's expected moves from the best move on, in UCI. */
+  bestLine: string[]
+  /** Set when the opponent can force checkmate in this many moves. */
+  mateIn?: number
 }
 
 /**
@@ -44,13 +48,21 @@ export function winChance(s: Score): number {
   return 100 / (1 + Math.exp(-0.00368208 * s.value))
 }
 
+const lineOf = (e: Evaluation) => e.line ?? (e.best ? [e.best] : [])
+
 /** Compares the position before a move (owner to move) with the one after it (opponent to move). */
 export function judgeMove(ply: number, played: string, before: Evaluation, after: Evaluation): Blunder {
   const from = winChance(before.score)
   const to = 100 - winChance(after.score)
   // The engine's own first choice is never a mistake; any drop there is search noise.
   const drop = before.best === played ? 0 : Math.max(0, from - to)
-  return { ply, before: from, after: to, drop, best: before.best, punishment: after.line ?? (after.best ? [after.best] : []) }
+  return {
+    ply, before: from, after: to, drop,
+    best: before.best,
+    bestLine: lineOf(before),
+    punishment: lineOf(after),
+    mateIn: after.score.type === 'mate' && after.score.value > 0 ? after.score.value : undefined,
+  }
 }
 
 /** Largest drop first; equal drops keep game order. */

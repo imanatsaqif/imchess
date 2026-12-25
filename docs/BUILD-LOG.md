@@ -144,3 +144,18 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Engine settings for counting blunders: unchanged, still 7 in the owner's game.
 - Known limits: progress is lost on refresh until step 5. A guess needs up to 800,000 nodes, so by calculation up to about 7 s on the phone; not measured.
 - Next: owner tries it on the phone, then short reasons or step 5.
+
+## 2026-12-25: short reasons
+- Asked: do short reasons, then stop.
+- Done: `domain/reasons.ts` with the four rules from the design: allows checkmate, lets a piece be taken for free, allows a fork, misses a free piece. The first rule that fits is shown above the answer; otherwise nothing is shown.
+- What counts as proof: a rule needs the board and the engine's line to agree. "For free" means no legal recapture, and the owner is still down that piece after their best answer. A fork must win one of its targets in the engine's line, and the forking piece must be safe from capture.
+- How it was checked, and by whom: the AI ran 56 unit tests (13 new, including cases that must stay silent) and listed the reasons for 17 real blunders from 5 finished games. It checked each reason given against the position. The screen was checked at phone size in a desktop browser. Not yet tried by the owner on the phone.
+
+| Real blunders | Reason given | True | No reason |
+|---|---|---|---|
+| Owner's moves | 1 of 7 | 1 | 6 |
+| All, both players | 4 of 17 | 4 | 13 |
+
+- Known limits: most blunders get no reason. The "missed a free piece" rule did not fire on any real blunder, so only unit tests cover it. Blunders that lose by several small steps, by losing a pawn near the king, or by missing the opponent's threat are not covered.
+- What went wrong: nothing found in this step. The low coverage was not predicted to the owner beforehand.
+- Next: owner tries it, then step 5, Chess.com sync and storage. More rules only after seeing which blunders lack a reason in more of the owner's games.

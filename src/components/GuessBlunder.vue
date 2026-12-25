@@ -4,6 +4,7 @@ import type { Blunder, Color } from '../domain/analysis'
 import { judgeGuess, type Verdict } from '../domain/guess'
 import { formatLine, isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
 import type { Game } from '../domain/pgn'
+import { explainBlunder } from '../domain/reasons'
 import { createGuessChecker } from '../services/guessChecker'
 import ChessBoard from './ChessBoard.vue'
 
@@ -33,6 +34,7 @@ const dests = legalMoves(before)
 const best = props.blunder.best ? playMove(before, props.blunder.best) : undefined
 const reply = props.blunder.punishment[0] ? playMove(played.fen, props.blunder.punishment[0]) : undefined
 const replyLine = formatLine(played.fen, ply + 1, props.blunder.punishment.slice(0, LINE_LENGTH))
+const reason = explainBlunder(before, played.uci, props.blunder)
 const percent = (n: number) => `${Math.round(n)}%`
 
 // Gets the comparison ready while the user is thinking.
@@ -143,6 +145,7 @@ function finish(success: boolean) {
       <template v-else>
         <p v-if="solved && guess?.uci === best?.uci" class="good"><strong>{{ guess?.san }}</strong> is the best move.</p>
         <p v-else-if="solved" class="good"><strong>{{ guess?.san }}</strong> is a good move too.</p>
+        <p v-if="reason" class="reason">{{ reason }}</p>
         <p v-if="best">Best move: <strong>{{ moveLabel(ply, best.san) }}</strong></p>
         <p>
           You played <strong>{{ moveLabel(ply, played.san) }}</strong>. Your win chance fell from {{ percent(blunder.before) }} to {{ percent(blunder.after) }}.
@@ -165,6 +168,7 @@ function finish(success: boolean) {
 .panel { min-height: 9rem; margin: .75rem 0; }
 p { margin: 0 0 .6rem; }
 .good { color: #2f6b34; }
+.reason { padding: .6rem .75rem; border-left: 4px solid var(--accent); border-radius: 4px; background: var(--card); }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .row button { flex: 1 1 auto; }
 .wide { width: 100%; }

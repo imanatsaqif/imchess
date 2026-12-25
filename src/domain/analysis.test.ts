@@ -25,7 +25,7 @@ describe('judgeMove', () => {
 
   it('keeps the best move and the opponent reply', () => {
     const after: Evaluation = { ...mate(2), best: 'd8h4', line: ['d8h4', 'g2g3', 'h4g3'] }
-    expect(judgeMove(0, 'x', cp(0, 'e2e4'), after)).toMatchObject({ best: 'e2e4', punishment: ['d8h4', 'g2g3', 'h4g3'] })
+    expect(judgeMove(0, 'x', cp(0, 'e2e4'), after)).toMatchObject({ best: 'e2e4', bestLine: ['e2e4'], punishment: ['d8h4', 'g2g3', 'h4g3'], mateIn: 2 })
     expect(judgeMove(0, 'x', cp(0), cp(300, 'd8h4')).punishment).toEqual(['d8h4'])
     expect(judgeMove(0, 'x', cp(0), cp(300)).punishment).toEqual([])
   })
@@ -44,7 +44,7 @@ describe('judgeMove', () => {
 })
 
 it('worst keeps the 3 largest, earliest first on a tie', () => {
-  const b = (ply: number, drop: number): Blunder => ({ ply, drop, before: 0, after: 0, punishment: [] })
+  const b = (ply: number, drop: number): Blunder => ({ ply, drop, before: 0, after: 0, punishment: [], bestLine: [] })
   expect(worst([b(0, 25), b(2, 50), b(4, 30), b(6, 50)]).map((x) => x.ply)).toEqual([2, 6, 4])
 })
 
