@@ -16,4 +16,5 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - Report what changed, what was checked, and what was not.
 
 ## Current state
-Planning done. No code yet. Next: build step 1.
+Step 1 timing page is built and deployed. Next: phone results from the owner, then choose an engine setting. Do not start step 2 before that.
+Publish with `sh scripts/deploy.sh`. `MEMORY.md` and the PRD are local only; never commit them.
