@@ -65,7 +65,7 @@ async function start(settings: number[]) {
   let engine: Engine | undefined
   try {
     lock = await navigator.wakeLock?.request('screen').catch(() => undefined)
-    status.textContent = 'Loading engine...'
+    status.textContent = 'Loading engine (1.8 MB, can take a minute or more on a slow connection)...'
     const t = performance.now()
     engine = new Engine('./engine/stockfish-19-lite-single.js')
     await engine.init()

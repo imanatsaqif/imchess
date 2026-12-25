@@ -13,9 +13,9 @@ export class Engine {
     this.worker.onerror = (e) => this.onFail(new Error(e.message || 'Engine failed to load'))
   }
 
-  private ask(commands: string[], until: string, each?: (l: string) => void) {
+  private ask(commands: string[], until: string, each?: (l: string) => void, limitS = 60) {
     return new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`No "${until}" within 60 s`)), 60_000)
+      const timer = setTimeout(() => reject(new Error(`No "${until}" within ${limitS} s`)), limitS * 1000)
       const end = (fn: () => void) => { clearTimeout(timer); fn() }
       this.onFail = (e) => end(() => reject(e))
       this.onLine = (l) => { each?.(l); if (l.startsWith(until)) end(resolve) }
@@ -24,7 +24,7 @@ export class Engine {
   }
 
   async init() {
-    await this.ask(['uci'], 'uciok')
+    await this.ask(['uci'], 'uciok', undefined, 300) // includes the 1.8 MB download
     await this.newGame()
   }
 
