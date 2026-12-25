@@ -5,8 +5,8 @@ export type Score = { type: 'cp' | 'mate'; value: number }
 
 export type Evaluation = { score: Score; best?: string }
 
-/** Evaluates the position after the given UCI moves, thinking for ms. */
-export type Search = (moves: string[], ms: number) => Promise<Evaluation>
+/** Evaluates the position after the given UCI moves, searching a fixed number of nodes. */
+export type Search = (moves: string[], nodes: number) => Promise<Evaluation>
 
 export type Blunder = {
   /** Index of the move in the game, from 0. */
@@ -19,17 +19,20 @@ export type Blunder = {
   best?: string
 }
 
+/**
+ * Work is limited by nodes (positions searched), never by time, so the same game always gives the
+ * same blunders on any device. Changing any value here changes the counts: recount the baseline.
+ */
 export const SETTINGS = {
   /** A blunder loses at least this many points of win chance. */
   blunder: 20,
   /** Smaller drops from the quick pass also get a second look, because quick scores are noisy. */
   candidate: 10,
-  quickMs: 500,
-  deepMs: 2000,
-  /** Quick pass limit, so very long games leave time for the second look. */
-  quickBudgetMs: 75_000,
-  /** Both passes together. The hard limit is 2 minutes. */
-  totalBudgetMs: 110_000,
+  quickNodes: 50_000,
+  deepNodes: 400_000,
+  /** Limits per pass. Long games get fewer nodes per position. */
+  quickTotal: 5_000_000,
+  deepTotal: 13_000_000,
 }
 
 /** Win chance (0-100) for the side to move. Same curve Lichess publishes. */
@@ -59,30 +62,24 @@ export async function findBlunders(
   side: Color,
   search: Search,
   onProgress: (p: Progress) => void = () => {},
-  now: () => number = Date.now,
 ): Promise<Blunder[]> {
-  const start = now()
   const own = moves.map((_, i) => i).filter((i) => i % 2 === (side === 'white' ? 0 : 1))
 
-  const evaluate = async (stage: Progress['stage'], plies: number[], ms: number) => {
+  const evaluate = async (stage: Progress['stage'], plies: number[], limit: number, total: number) => {
     const positions = [...new Set(plies.flatMap((p) => [p, p + 1]))]
+    const nodes = Math.min(limit, Math.floor(total / positions.length))
     const found = new Map<number, Evaluation>()
     for (const n of positions) {
       onProgress({ stage, done: found.size, total: positions.length })
-      found.set(n, await search(moves.slice(0, n), ms))
+      found.set(n, await search(moves.slice(0, n), nodes))
     }
     return plies.map((p) => judgeMove(p, moves[p], found.get(p)!, found.get(p + 1)!))
   }
 
   if (!own.length) return []
-  const quickMs = Math.min(SETTINGS.quickMs, Math.floor(SETTINGS.quickBudgetMs / (own.length * 2)))
-  const quick = await evaluate('quick', own, quickMs)
-
+  const quick = await evaluate('quick', own, SETTINGS.quickNodes, SETTINGS.quickTotal)
   const candidates = quick.filter((b) => b.drop >= SETTINGS.candidate).map((b) => b.ply)
   if (!candidates.length) return []
-  const left = SETTINGS.totalBudgetMs - (now() - start)
-  const deepMs = Math.min(SETTINGS.deepMs, Math.floor(left / (candidates.length * 2)))
-  // Out of time (a very slow or paused device): keep the quick scores.
-  const final = deepMs > quickMs ? await evaluate('deep', candidates, deepMs) : quick
-  return final.filter((b) => b.drop >= SETTINGS.blunder)
+  const deep = await evaluate('deep', candidates, SETTINGS.deepNodes, SETTINGS.deepTotal)
+  return deep.filter((b) => b.drop >= SETTINGS.blunder)
 }

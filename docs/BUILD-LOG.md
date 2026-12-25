@@ -99,3 +99,22 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Open problem: the count is not repeatable. A second run of the owner's game, on the page, took 97 s and found 6 blunders instead of 8. The two worst were the same (34.Qc7+, 35.Bc6), but the third was 12.Bb5 instead of 16.d3. Likely cause: searching by time does a different amount of work each run. This matters because success is measured by the count. Proposed, not tested or approved: search a fixed number of positions (nodes) instead of a fixed time.
 - Known limits: only one of the 5 games is the owner's. Drops near 20 can still go either way. Results are lost on refresh until step 5.
 - Next: owner tries it on the phone. Decide on the repeatability fix before step 4.
+
+## 2026-12-25: step 3 fix, repeatable blunder counts
+- Asked: test the fix for the changing count (8, then 6, on the same game).
+- Done: the engine now searches a fixed number of positions (nodes) instead of a fixed time. 50,000 nodes on every position, then 400,000 on moves that lost 10 points or more. Long games are capped at 18 million nodes in total. This replaces the 0.5 s + 2 s setting from step 1.
+- How it was checked, and by whom: the AI ran 5 games twice at each of 6 sizes on the PC. All 30 pairs of runs were identical. The app and the engine test page then found the same 7 blunders in the owner's game. 33 unit tests pass.
+
+| Nodes, first / second look | Missed (5 games) | Extra (5 games) |
+|---|---|---|
+| 30,000 / 200,000 | 2 | 3 |
+| 50,000 / 200,000 | 1 | 2 |
+| 50,000 / 400,000 (chosen) | 0 | 1 |
+| 100,000 / 400,000 | 1 | 2 |
+| 200,000 / 800,000 | 2 | 1 |
+| 300,000 / 1,200,000 | 0 | 1 |
+
+- Time on the PC for the owner's game: about 30 s, down from 97 s.
+- What went wrong (including AI mistakes): step 1 approved a time-based setting without checking that it gave the same answer twice.
+- Known limits: same count every time does not mean every count is right; moves near the 20-point line can still land on either side of it. The size was chosen on the same 5 games it was tested on. Time now depends on the device: the phone needs about 130,000 nodes per second for this game, or 150,000 for the longest, to stay within 2 minutes. Not measured yet.
+- Next: owner runs "Blunder check" on the engine test page on the phone.

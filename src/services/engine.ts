@@ -35,10 +35,10 @@ export class Engine {
     return this.ask(['ucinewgame', 'isready'], 'readyok')
   }
 
-  async search(moves: string[], ms: number): Promise<Result> {
+  async search(moves: string[], limit: { ms: number } | { nodes: number }): Promise<Result> {
     let result: Result | undefined
     const position = moves.length ? `position startpos moves ${moves.join(' ')}` : 'position startpos'
-    await this.ask([position, `go movetime ${ms}`], 'bestmove', (l) => {
+    await this.ask([position, 'ms' in limit ? `go movetime ${limit.ms}` : `go nodes ${limit.nodes}`], 'bestmove', (l) => {
       const best = l.match(/^bestmove ([a-h][1-8]\S+)/)?.[1]
       if (best && result) result.best = best
       if (/ (lower|upper)bound/.test(l)) return

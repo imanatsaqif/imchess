@@ -46,58 +46,57 @@ describe('findBlunders', () => {
 
   /** Fake engine. White-side scores by position, with a separate table for the second look. */
   function engine(quick: Record<number, number>, deep = quick) {
-    let clock = 0
-    const calls: { n: number; ms: number }[] = []
-    const search: Search = async (m, ms) => {
+    const calls: { n: number; nodes: number }[] = []
+    const search: Search = async (m, nodes) => {
       const first = !calls.some((c) => c.n === m.length)
-      calls.push({ n: m.length, ms })
-      clock += ms
+      calls.push({ n: m.length, nodes })
       const white = (first ? quick : deep)[m.length] ?? 0
       return cp(m.length % 2 ? -white : white)
     }
-    return { search, calls, now: () => clock }
+    return { search, calls }
   }
 
   it('finds only the chosen side, in game order', async () => {
     // White throws away 300 at ply 2, Black at ply 5.
     const scores = { 3: -300, 4: -300, 5: -300 }
     const w = engine(scores), b = engine(scores)
-    expect((await findBlunders(moves(8), 'white', w.search, undefined, w.now)).map((x) => x.ply)).toEqual([2])
-    expect((await findBlunders(moves(8), 'black', b.search, undefined, b.now)).map((x) => x.ply)).toEqual([5])
+    expect((await findBlunders(moves(8), 'white', w.search)).map((x) => x.ply)).toEqual([2])
+    expect((await findBlunders(moves(8), 'black', b.search)).map((x) => x.ply)).toEqual([5])
   })
 
   it('reports none for a steady game, without a second look', async () => {
     const e = engine({})
-    expect(await findBlunders(moves(10), 'white', e.search, undefined, e.now)).toEqual([])
-    expect(e.calls.every((c) => c.ms === SETTINGS.quickMs)).toBe(true)
+    expect(await findBlunders(moves(10), 'white', e.search)).toEqual([])
+    expect(e.calls.every((c) => c.nodes === SETTINGS.quickNodes)).toBe(true)
   })
 
   it('drops a false alarm after the second look', async () => {
     const e = engine({ 3: -300 }, { 3: -20 })
-    expect(await findBlunders(moves(3), 'white', e.search, undefined, e.now)).toEqual([])
-    expect(e.calls.filter((c) => c.ms === SETTINGS.deepMs).map((c) => c.n)).toEqual([2, 3])
+    expect(await findBlunders(moves(3), 'white', e.search)).toEqual([])
+    expect(e.calls.filter((c) => c.nodes === SETTINGS.deepNodes).map((c) => c.n)).toEqual([2, 3])
   })
 
   it('confirms a borderline drop that the quick pass scored under 20', async () => {
     const e = engine({ 3: -150 }, { 3: -300 })
-    expect((await findBlunders(moves(3), 'white', e.search, undefined, e.now)).map((x) => x.ply)).toEqual([2])
+    expect((await findBlunders(moves(3), 'white', e.search)).map((x) => x.ply)).toEqual([2])
   })
 
   it('returns all blunders, not only 3', async () => {
     const e = engine({ 1: -300, 5: -300, 9: -300, 13: -300, 17: -300 })
-    expect(await findBlunders(moves(18), 'white', e.search, undefined, e.now)).toHaveLength(5)
+    expect(await findBlunders(moves(18), 'white', e.search)).toHaveLength(5)
   })
 
-  it('stays within budget for a very long game full of mistakes', async () => {
+  it('caps the total work for a very long game full of mistakes', async () => {
     const scores = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [4 * i + 1, -300]))
     const e = engine(scores)
-    await findBlunders(moves(400), 'white', e.search, undefined, e.now)
-    expect(e.now()).toBeLessThanOrEqual(SETTINGS.totalBudgetMs)
+    await findBlunders(moves(400), 'white', e.search)
+    const total = e.calls.reduce((sum, c) => sum + c.nodes, 0)
+    expect(total).toBeLessThanOrEqual(SETTINGS.quickTotal + SETTINGS.deepTotal)
   })
 
   it('handles a side that never moved', async () => {
     const e = engine({})
-    expect(await findBlunders(moves(1), 'black', e.search, undefined, e.now)).toEqual([])
+    expect(await findBlunders(moves(1), 'black', e.search)).toEqual([])
     expect(e.calls).toEqual([])
   })
 

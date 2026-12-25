@@ -19,6 +19,7 @@ License: Stockfish and chessground are GPL, so the project is GPL-3.0.
 - `storage`: games, blunders, attempts
 
 ## Blunder detection (starting assumptions, tune on real games)
+- Search by nodes, not time, so the same game always gives the same count: 50,000 per position, then 400,000 on candidates (drop of 10 or more).
 - Convert engine score to win chance; check only the owner's moves.
 - Blunder: win chance drops by 20 points or more. Keep the 3 largest.
 - A guess passes if it loses less than 5 points against the best move.

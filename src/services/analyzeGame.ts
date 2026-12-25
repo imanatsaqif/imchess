@@ -12,7 +12,7 @@ export function analyzeGame(game: Game, side: Color, onProgress: (p: Progress) =
     try {
       lock = await navigator.wakeLock?.request('screen').catch(() => undefined)
       await engine.init()
-      return await findBlunders(game.moves.map((m) => m.uci), side, (m, ms) => engine.search(m, ms), onProgress)
+      return await findBlunders(game.moves.map((m) => m.uci), side, (m, nodes) => engine.search(m, { nodes }), onProgress)
     } finally {
       engine.stop()
       lock?.release().catch(() => {})

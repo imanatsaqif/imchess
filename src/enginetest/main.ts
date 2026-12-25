@@ -1,5 +1,5 @@
 import { Engine } from '../services/engine'
-import { winChance } from '../domain/analysis'
+import { findBlunders, winChance } from '../domain/analysis'
 import { drops } from './scoring'
 import { gameName, san, uci } from './game'
 import reference from './reference.json'
@@ -33,7 +33,7 @@ async function run(engine: Engine, ms: number) {
   const start = performance.now()
   try {
     for (let i = 0; i <= uci.length; i++) {
-      const r = await engine.search(uci.slice(0, i), ms)
+      const r = await engine.search(uci.slice(0, i), { ms })
       chances.push(winChance(r.score))
       depths.push(r.depth)
       bar.value = (i + 1) / (uci.length + 1)
@@ -57,6 +57,35 @@ async function run(engine: Engine, ms: number) {
   ].join('\n'))
 }
 
+/** What this PC found with the current SETTINGS. Update it whenever they change. */
+const EXPECTED = '12.Bb5 29.0, 16.d3 26.9, 17.fxg5 20.2, 22.f8=Q 26.6, 25.Qc4 36.9, 34.Qc7+ 46.5, 35.Bc6 50.2'
+
+/** The app's real blunder detection, to time it and compare this device with the PC. */
+async function blunderCheck(engine: Engine) {
+  let hidden = document.hidden, nodes = 0
+  const onHide = () => { hidden ||= document.hidden }
+  document.addEventListener('visibilitychange', onHide)
+  const start = performance.now()
+  try {
+    const found = await findBlunders(uci, 'white', (m, n) => { nodes += n; return engine.search(m, { nodes: n }) }, (p) => {
+      bar.value = p.done / p.total
+      status.textContent = `${p.stage === 'quick' ? 'First' : 'Second'} look: ${p.done} of ${p.total}`
+    })
+    const seconds = (performance.now() - start) / 1000
+    const result = found.map((b) => `${label(b.ply)} ${b.drop.toFixed(1)}`).join(', ')
+    reports.push([
+      '--- Blunder check, White ---',
+      `Total: ${seconds.toFixed(1)} s (${seconds <= LIMIT_S ? 'within' : 'over'} ${LIMIT_S} s)`,
+      `Work: ${(nodes / 1e6).toFixed(1)} million nodes, ${Math.round(nodes / seconds / 1000)} thousand per second`,
+      `Found ${found.length}: ${result}`,
+      `Same as the PC: ${result === EXPECTED ? 'yes' : `NO, the PC found ${EXPECTED}`}`,
+      ...(hidden ? ['The page was hidden during this run, so the time is not reliable. Please repeat.'] : []),
+    ].join('\n'))
+  } finally {
+    document.removeEventListener('visibilitychange', onHide)
+  }
+}
+
 const text = () => [...header, ...reports].join('\n')
 
 async function start(settings: number[]) {
@@ -71,6 +100,7 @@ async function start(settings: number[]) {
     engine = new Engine('./engine/stockfish-19-lite-single.js')
     await engine.init()
     reports.push(`Engine load: ${((performance.now() - t) / 1000).toFixed(1)} s, wake lock: ${lock ? 'on' : 'unavailable'}`)
+    if (!settings.length) await blunderCheck(engine)
     for (const ms of settings) { await run(engine, ms); out.textContent = text() }
     status.textContent = 'Done. Copy the results and send them back.'
   } catch (e) {
@@ -94,7 +124,8 @@ function addButton(name: string, settings: number[], main = false) {
 }
 
 $('game').textContent = `Game: ${gameName}`
-addButton('Run all three', SETTINGS, true)
+addButton('Blunder check', [], true)
+addButton('All three time limits', SETTINGS)
 SETTINGS.forEach((ms) => addButton(`Only ${ms / 1000} s`, [ms]))
 copy.onclick = async () => {
   try {
