@@ -41,3 +41,15 @@ export function formatLine(fen: string, ply: number, line: string[]): string {
   }
   return out.join(' ')
 }
+
+/** The same position with the other side to move, or undefined when passing is impossible. */
+export function passTurn(fen: string): string | undefined {
+  const chess = new Chess(fen)
+  if (chess.inCheck() || chess.isGameOver()) return undefined
+  const [board, turn, castling] = fen.split(' ')
+  try {
+    return new Chess(`${board} ${turn === 'w' ? 'b' : 'w'} ${castling} - 0 1`).fen()
+  } catch {
+    return undefined
+  }
+}

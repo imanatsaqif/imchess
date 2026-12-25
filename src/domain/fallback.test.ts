@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Blunder } from './analysis'
-import { aiPrompt, describePunishment } from './fallback'
+import { describePunishment } from './fallback'
 import { playMove } from './moves'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -30,15 +30,4 @@ describe('describePunishment', () => {
   it('copes with no engine line', () => {
     expect(describeLine(START, 'a2a3', {})).toEqual({ moves: [], facts: [] })
   })
-})
-
-it('aiPrompt gives the position, the engine moves and a warning', () => {
-  const text = aiPrompt(START, playMove(START, 'a2a3')!, blunder({ bestLine: ['e2e4', 'e7e5'], punishment: ['e7e5'] }), 'A reason.')
-  expect(text).toContain(START)
-  expect(text).toContain('I played White: 1. a3')
-  expect(text).toContain('Stockfish prefers: 1. e4 e5')
-  expect(text).toContain("punishment of my move: 1... e5")
-  expect(text).toContain('from 60% to 20%')
-  expect(text).toContain('My app says: A reason.')
-  expect(text).toContain('say so if you are not sure')
 })

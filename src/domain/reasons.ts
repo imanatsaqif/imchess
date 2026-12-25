@@ -1,7 +1,7 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import type { Blunder } from './analysis'
 import { material, VALUES } from './material'
-import { moveLabel, playMove } from './moves'
+import { moveLabel, passTurn, playMove } from './moves'
 
 const NAMES: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 const isPiece = (type: PieceSymbol) => type !== 'p' && type !== 'k'
@@ -116,14 +116,8 @@ export function explainBlunder(before: string, played: string, blunder: Blunder)
 
 /** Checkmates the side that just moved would have if it could move again. */
 function mateThreats(fen: string): string[] {
-  const chess = new Chess(fen)
-  if (chess.inCheck() || chess.isGameOver()) return []
-  const [board, turn, castling] = fen.split(' ')
-  try {
-    return new Chess(`${board} ${turn === 'w' ? 'b' : 'w'} ${castling} - 0 1`).moves().filter((san) => san.endsWith('#'))
-  } catch {
-    return []
-  }
+  const passed = passTurn(fen)
+  return passed ? new Chess(passed).moves().filter((san) => san.endsWith('#')) : []
 }
 
 /** The opponent's first promotion in a line, if the new piece cannot be taken at once. */

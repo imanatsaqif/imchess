@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { Blunder, Color } from '../domain/analysis'
-import { aiPrompt, describePunishment } from '../domain/fallback'
+import type { Explanation } from '../domain/coach'
+import { describePunishment } from '../domain/fallback'
 import { judgeGuess, type Verdict } from '../domain/guess'
 import { isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import { explainBlunder } from '../domain/reasons'
 import { createGuessChecker } from '../services/guessChecker'
 import ChessBoard from './ChessBoard.vue'
+import ExplainWhy from './ExplainWhy.vue'
 
-const props = defineProps<{ game: Game; side: Color; blunder: Blunder; position: string; hasNext: boolean }>()
-const emit = defineEmits<{ reviewed: [solved: boolean]; next: []; close: [] }>()
+const props = defineProps<{ game: Game; side: Color; blunder: Blunder; position: string; hasNext: boolean; explanation?: Explanation }>()
+const emit = defineEmits<{ reviewed: [solved: boolean]; explained: [explanation: Explanation]; next: []; close: [] }>()
 
 type State = 'guess' | 'promote' | 'checking' | 'wrong' | 'failed' | 'answer'
 const state = ref<State>('guess')
@@ -21,7 +23,6 @@ const solved = ref(false)
 const view = ref<'best' | 'punishment'>('best')
 /** Moves of the punishment already shown on the board. */
 const step = ref(0)
-const copied = ref('')
 
 const checker = createGuessChecker()
 let alive = true
@@ -105,18 +106,10 @@ function finish(success: boolean) {
   state.value = 'answer'
   emit('reviewed', success)
 }
+
 function showPunishment() {
   view.value = 'punishment'
   step.value = 0
-}
-
-async function copyForAi() {
-  try {
-    await navigator.clipboard.writeText(aiPrompt(before, played, props.blunder, reason))
-    copied.value = 'Copied. Paste it into an AI chat. Its answer can be wrong, so check the moves here.'
-  } catch {
-    copied.value = 'Copying did not work in this browser.'
-  }
 }
 </script>
 
@@ -180,9 +173,8 @@ async function copyForAi() {
           </ol>
           <button aria-label="Next move of the punishment" :disabled="step === line.length" @click="step++">&gt;</button>
         </div>
+        <ExplainWhy :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
         <button v-if="hasNext" class="main wide" @click="$emit('next')">Next blunder</button>
-        <button class="wide copy" @click="copyForAi">Copy for AI</button>
-        <p v-if="copied" class="hint" role="status">{{ copied }}</p>
       </template>
     </div>
 
@@ -199,8 +191,6 @@ p { margin: 0 0 .6rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .row button { flex: 1 1 auto; }
 .wide { width: 100%; }
-.copy { margin-top: .5rem; }
-.hint { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
 .steps { display: grid; grid-template-columns: 3.5rem 1fr 3.5rem; align-items: center; gap: .5rem; margin-bottom: .5rem; }
 .steps button { padding: 0; }
 .steps ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .6rem; margin: 0; padding: 0; list-style: none; color: var(--muted); }

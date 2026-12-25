@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Blunder, Color } from '../domain/analysis'
+import type { Explanation } from '../domain/coach'
 import type { SavedAnalysis } from '../domain/library'
 import { moveLabel } from '../domain/moves'
 import type { Game } from '../domain/pgn'
@@ -59,6 +60,11 @@ function markReviewed(solved: boolean) {
   if (solved || !reviewed[ply]) keep({ ...analysis.value!, reviewed: { ...reviewed, [ply]: solved ? 'solved' : 'shown' } })
 }
 
+function keepExplanation(explanation: Explanation) {
+  const p = practice.value!
+  keep({ ...analysis.value!, explanations: { ...analysis.value!.explanations, [p.blunders[p.index].ply]: explanation } })
+}
+
 function closePractice() {
   const p = practice.value!
   go(p.blunders[p.index].ply + 1)
@@ -92,7 +98,8 @@ watch([ply, practice], async () => {
     :game="game" :side="practice.side" :blunder="practice.blunders[practice.index]"
     :position="`Blunder ${practice.index + 1} of ${practice.blunders.length}`"
     :has-next="practice.index + 1 < practice.blunders.length"
-    @reviewed="markReviewed" @next="open(practice.index + 1)" @close="closePractice"
+    :explanation="analysis?.explanations?.[practice.blunders[practice.index].ply]"
+    @reviewed="markReviewed" @explained="keepExplanation" @next="open(practice.index + 1)" @close="closePractice"
   />
   <!-- Hidden, not removed, so the analysis results are kept. -->
   <section v-show="!practice" aria-label="Game">

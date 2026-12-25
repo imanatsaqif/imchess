@@ -1,6 +1,6 @@
 import type { Blunder } from './analysis'
 import { material } from './material'
-import { formatLine, moveLabel, playMove, type Played } from './moves'
+import { moveLabel, playMove, type Played } from './moves'
 
 const MIN_MOVES = 3
 const MAX_MOVES = 7
@@ -44,23 +44,4 @@ export function describePunishment(before: string, after: string, blunder: Blund
     if (lost > 0) facts.push(`A few moves later, the material count is ${lost} ${lost === 1 ? 'pawn' : 'pawns'} worse for you.`)
   }
   return { moves, facts }
-}
-
-/** Text the owner can paste into an AI chat. It holds no names, only the position and engine moves. */
-export function aiPrompt(before: string, played: Played, blunder: Blunder, reason?: string): string {
-  const { ply } = blunder
-  const percent = (n: number) => `${Math.round(n)}%`
-  return [
-    'Explain my chess mistake in simple words, for a beginner.',
-    '',
-    `Position before my move (FEN): ${before}`,
-    `I played ${ply % 2 ? 'Black' : 'White'}: ${formatLine(before, ply, [played.uci])}`,
-    `Stockfish prefers: ${formatLine(before, ply, blunder.bestLine.slice(0, 5)) || 'unknown'}`,
-    `Stockfish's punishment of my move: ${formatLine(played.fen, ply + 1, blunder.punishment.slice(0, MAX_MOVES)) || 'unknown'}`,
-    `My win chance fell from ${percent(blunder.before)} to ${percent(blunder.after)}.`,
-    ...(reason ? [`My app says: ${reason}`] : []),
-    '',
-    'Say why my move was bad, why the better move works, and one thing to check next time.',
-    'Rely on the Stockfish moves above. Check every move against the position, and say so if you are not sure.',
-  ].join('\n')
 }

@@ -1,4 +1,5 @@
 import type { Blunder, Color } from './analysis'
+import type { Explanation } from './coach'
 import type { Game } from './pgn'
 
 export type SavedAnalysis = {
@@ -6,6 +7,8 @@ export type SavedAnalysis = {
   blunders: Blunder[]
   /** What the owner did with each blunder, by ply. */
   reviewed: Record<number, 'solved' | 'shown'>
+  /** AI explanations, by ply. Missing in analyses saved before they existed. */
+  explanations?: Record<number, Explanation>
 }
 
 export type SavedGame = {
