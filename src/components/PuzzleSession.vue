@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { computed, ref, shallowReactive } from 'vue'
+import type { Explanation } from '../domain/coach'
+import type { SavedAnalysis, SavedGame } from '../domain/library'
+import { parsePgn } from '../domain/pgn'
+import { dayNumber, inDays, INTERVALS, isLearned, recordPuzzle, recordReview, type Puzzle } from '../domain/review'
+import GuessBlunder from './GuessBlunder.vue'
+
+const props = defineProps<{ puzzles: Puzzle[] }>()
+const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; close: [] }>()
+
+const index = ref(0)
+const note = ref('')
+/** Newest analysis by game, because one game can hold several of these puzzles.
+ * Shallow, because IndexedDB cannot store Vue's deep proxies. */
+const latest = shallowReactive(new Map(props.puzzles.map((p) => [p.saved.id, p.saved.analysis!])))
+
+const current = computed(() => {
+  const { saved, blunder } = props.puzzles[index.value]
+  const parsed = parsePgn(saved.pgn)
+  return parsed.ok ? { saved, blunder, game: parsed.game, analysis: latest.get(saved.id)! } : undefined
+})
+
+function keep(analysis: SavedAnalysis) {
+  const { saved } = props.puzzles[index.value]
+  latest.set(saved.id, analysis)
+  emit('save', saved, analysis)
+}
+
+function review(solved: boolean, firstTry: boolean) {
+  const { analysis, blunder: { ply } } = current.value!
+  const today = dayNumber(new Date())
+  // The review first, so a puzzle without a schedule is not moved twice.
+  const next = recordPuzzle({ ...recordReview(analysis, ply, solved, today), puzzles: analysis.puzzles }, ply, firstTry, today)
+  keep(next)
+  const schedule = next.puzzles![ply]
+  if (isLearned(schedule)) note.value = 'Solved again after 3 weeks. This puzzle is done.'
+  else if (firstTry) note.value = `Solved on the first try. It comes back ${inDays(INTERVALS[schedule.step])}.`
+  else note.value = `${solved ? 'Solved, but not on the first try.' : 'Not solved yet.'} It comes back tomorrow.`
+}
+
+function keepExplanation(explanation: Explanation) {
+  const { analysis, blunder } = current.value!
+  keep({ ...analysis, explanations: { ...analysis.explanations, [blunder.ply]: explanation } })
+}
+
+function next() {
+  index.value++
+  note.value = ''
+  window.scrollTo(0, 0)
+}
+</script>
+
+<template>
+  <GuessBlunder
+    v-if="current" :key="index" puzzle
+    :game="current.game" :side="current.analysis.side" :blunder="current.blunder"
+    :position="`Puzzle ${index + 1} of ${puzzles.length}`" :has-next="index + 1 < puzzles.length"
+    :explanation="current.analysis.explanations?.[current.blunder.ply]" :note="note"
+    @reviewed="review" @explained="keepExplanation" @next="next" @close="$emit('close')"
+  />
+</template>

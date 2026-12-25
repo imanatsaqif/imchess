@@ -203,3 +203,11 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong (including AI mistakes): the first choice, Gemini 3.8, was overloaded or timed out in every test and was dropped. In the first round, models claimed attacks that did not exist; listing attacks and defences for every move reduced this. One answer was written as the opponent; now refused. The AI first called an answer correct that had a wrong detail, found on a second reading.
 - Known limits: Google allows 20 free requests a day for 3.6 Flash. Every OpenRouter model tried was overloaded, so that backup has never given a real answer yet. Wrong ideas can still pass the check. The checking was done by the same AI that built it.
 - Next: owner tries it on the phone, then step 6, puzzles.
+
+## 2026-12-26: step 6, puzzles
+- Asked: do puzzles, then stop.
+- Done: the 3 worst blunders of each game become puzzles once they are reviewed. A puzzle returns after 1, 3, 7 and 21 days, counted in calendar days, and is done after the last one. Only a first-try solution moves it on; a wrong guess or showing the answer brings it back the next day. The home screen shows how many are due, or when the next one comes. Blunders reviewed before this step are included and due at once.
+- How it was checked, and by whom: the AI ran 97 unit tests (7 new). At phone size in a desktop browser, with real games: 12 puzzles made from earlier reviews, a first-try solution, a wrong guess then the right one, shown answers, a reload, and the clock moved 1 and 3 days ahead. Not yet tried by the owner or on the phone.
+- What went wrong (AI mistake): puzzle results were not saved at first, because IndexedDB cannot store Vue's deep proxies. Unit tests did not catch it; the browser test did, and the app showed its save error. Fixed and tested again.
+- Known limits: the intervals are a starting guess. There are no reminders; the owner has to open the app.
+- Next: owner tries it on the phone, then a design pass, then step 7, PWA.

@@ -11,8 +11,8 @@ import { createGuessChecker } from '../services/guessChecker'
 import ChessBoard from './ChessBoard.vue'
 import ExplainWhy from './ExplainWhy.vue'
 
-const props = defineProps<{ game: Game; side: Color; blunder: Blunder; position: string; hasNext: boolean; explanation?: Explanation }>()
-const emit = defineEmits<{ reviewed: [solved: boolean]; explained: [explanation: Explanation]; next: []; close: [] }>()
+const props = defineProps<{ game: Game; side: Color; blunder: Blunder; position: string; hasNext: boolean; explanation?: Explanation; puzzle?: boolean; note?: string }>()
+const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; next: []; close: [] }>()
 
 type State = 'guess' | 'promote' | 'checking' | 'wrong' | 'failed' | 'answer'
 const state = ref<State>('guess')
@@ -20,6 +20,7 @@ const guess = shallowRef<Played>()
 const pending = shallowRef<{ from: string; to: string }>()
 const verdict = shallowRef<Verdict>()
 const solved = ref(false)
+let missed = false
 const view = ref<'best' | 'punishment'>('best')
 /** Moves of the punishment already shown on the board. */
 const step = ref(0)
@@ -76,7 +77,7 @@ async function submit(uci: string) {
   if (!move) return
   guess.value = move
   verdict.value = undefined
-  if (move.uci === played.uci) { state.value = 'wrong'; return }
+  if (move.uci === played.uci) { reject(); return }
   if (move.uci === best?.uci) return finish(true)
   if (!best) { state.value = 'failed'; return }
   state.value = 'checking'
@@ -88,10 +89,15 @@ async function submit(uci: string) {
     if (!alive) return
     verdict.value = judgeGuess(afterBest, afterGuess)
     if (verdict.value.passed) finish(true)
-    else state.value = 'wrong'
+    else reject()
   } catch {
     if (alive) state.value = 'failed'
   }
+}
+
+function reject() {
+  missed = true
+  state.value = 'wrong'
 }
 
 function retry() {
@@ -104,7 +110,7 @@ function finish(success: boolean) {
   view.value = 'best'
   step.value = 0
   state.value = 'answer'
-  emit('reviewed', success)
+  emit('reviewed', success, success && !missed)
 }
 
 function showPunishment() {
@@ -156,6 +162,7 @@ function showPunishment() {
       <template v-else>
         <p v-if="solved && guess?.uci === best?.uci" class="good"><strong>{{ guess?.san }}</strong> is the best move.</p>
         <p v-else-if="solved" class="good"><strong>{{ guess?.san }}</strong> is a good move too.</p>
+        <p v-if="note"><strong>{{ note }}</strong></p>
         <p v-if="reason" class="reason">{{ reason }}</p>
         <p v-else-if="punishment.facts.length" class="reason">{{ punishment.facts.join(' ') }} Tap Punishment to see what follows.</p>
         <p v-if="best">Best move: <strong>{{ moveLabel(ply, best.san) }}</strong></p>
@@ -174,11 +181,11 @@ function showPunishment() {
           <button aria-label="Next move of the punishment" :disabled="step === line.length" @click="step++">&gt;</button>
         </div>
         <ExplainWhy :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
-        <button v-if="hasNext" class="main wide" @click="$emit('next')">Next blunder</button>
+        <button v-if="hasNext" class="main wide" @click="$emit('next')">{{ puzzle ? 'Next puzzle' : 'Next blunder' }}</button>
       </template>
     </div>
 
-    <button class="wide" @click="$emit('close')">Back to the game</button>
+    <button class="wide" @click="$emit('close')">{{ puzzle ? 'Back to your games' : 'Back to the game' }}</button>
   </section>
 </template>
 

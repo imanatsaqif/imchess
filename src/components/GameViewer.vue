@@ -5,6 +5,7 @@ import type { Explanation } from '../domain/coach'
 import type { SavedAnalysis } from '../domain/library'
 import { moveLabel } from '../domain/moves'
 import type { Game } from '../domain/pgn'
+import { dayNumber, recordReview } from '../domain/review'
 import BlunderReport from './BlunderReport.vue'
 import ChessBoard from './ChessBoard.vue'
 import GuessBlunder from './GuessBlunder.vue'
@@ -55,9 +56,7 @@ function startPractice(side: Color, blunders: Blunder[], index: number) {
 
 function markReviewed(solved: boolean) {
   const p = practice.value!
-  const { ply } = p.blunders[p.index]
-  const { reviewed } = analysis.value!
-  if (solved || !reviewed[ply]) keep({ ...analysis.value!, reviewed: { ...reviewed, [ply]: solved ? 'solved' : 'shown' } })
+  keep(recordReview(analysis.value!, p.blunders[p.index].ply, solved, dayNumber(new Date())))
 }
 
 function keepExplanation(explanation: Explanation) {

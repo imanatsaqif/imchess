@@ -1,6 +1,7 @@
 import type { Blunder, Color } from './analysis'
 import type { Explanation } from './coach'
 import type { Game } from './pgn'
+import type { Schedule } from './review'
 
 export type SavedAnalysis = {
   side: Color
@@ -9,6 +10,8 @@ export type SavedAnalysis = {
   reviewed: Record<number, 'solved' | 'shown'>
   /** AI explanations, by ply. Missing in analyses saved before they existed. */
   explanations?: Record<number, Explanation>
+  /** When each puzzle returns, by ply. Missing in analyses saved before puzzles existed. */
+  puzzles?: Record<number, Schedule>
 }
 
 export type SavedGame = {
