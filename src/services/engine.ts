@@ -1,9 +1,10 @@
-import type { Score } from './scoring'
+import type { Evaluation, Score } from '../domain/analysis'
 
-export type Result = { score: Score; depth: number }
+export type Result = Evaluation & { depth: number }
 
 export class Engine {
   private worker: Worker
+  private stopped = false
   private onLine: (line: string) => void = () => {}
   private onFail: (e: Error) => void = () => {}
 
@@ -13,8 +14,10 @@ export class Engine {
     this.worker.onerror = (e) => this.onFail(new Error(e.message || 'Engine failed to load'))
   }
 
+  /** One command at a time: callers must wait for the previous answer. */
   private ask(commands: string[], until: string, each?: (l: string) => void, limitS = 60) {
     return new Promise<void>((resolve, reject) => {
+      if (this.stopped) return reject(new Error('stopped'))
       const timer = setTimeout(() => reject(new Error(`No "${until}" within ${limitS} s`)), limitS * 1000)
       const end = (fn: () => void) => { clearTimeout(timer); fn() }
       this.onFail = (e) => end(() => reject(e))
@@ -36,6 +39,8 @@ export class Engine {
     let result: Result | undefined
     const position = moves.length ? `position startpos moves ${moves.join(' ')}` : 'position startpos'
     await this.ask([position, `go movetime ${ms}`], 'bestmove', (l) => {
+      const best = l.match(/^bestmove ([a-h][1-8]\S+)/)?.[1]
+      if (best && result) result.best = best
       if (/ (lower|upper)bound/.test(l)) return
       const m = l.match(/^info .*?\bdepth (\d+).*? score (cp|mate) (-?\d+)/)
       if (m) result = { depth: +m[1], score: { type: m[2] as Score['type'], value: +m[3] } }
@@ -44,5 +49,10 @@ export class Engine {
     return result
   }
 
-  stop() { this.worker.terminate() }
+  /** Ends the engine. A search in progress is rejected. */
+  stop() {
+    this.stopped = true
+    this.worker.terminate()
+    this.onFail(new Error('stopped'))
+  }
 }

@@ -1,5 +1,6 @@
-import { Engine } from './engine'
-import { drops, winChance } from './scoring'
+import { Engine } from '../services/engine'
+import { winChance } from '../domain/analysis'
+import { drops } from './scoring'
 import { gameName, san, uci } from './game'
 import reference from './reference.json'
 

@@ -78,3 +78,24 @@ Owner's game (70 plies, reference 5 s, 12 large drops by both players):
 - How it was checked, and by whom: the AI ran 19 unit tests and used the page at phone size in a desktop browser, including the owner's full game. Not yet tried by the owner on the phone.
 - Known limits: an edited result cannot be detected. A refresh loses the open game, because storage is step 5. The type check does not cover the code inside `.vue` files.
 - Next: owner tries it on the phone, then step 3.
+
+## 2026-12-25: step 3, blunder detection
+- Asked: do step 3, then stop.
+- Done: choose your side, tap "Find my blunders", and see the total and the 3 worst. Tapping one shows it on the board. The best move is deliberately not shown, because guessing comes first in step 4.
+- How it decides (`domain/analysis.ts`): 0.5 s on every position, then 2 s on moves that lost 10 points or more of win chance. A blunder is a confirmed drop of 20 or more. The engine's own first choice never counts. All blunders are counted, not only 3, because the success measure needs the total. Time per position shrinks for long games, so the search stays under 110 s.
+- How it was checked, and by whom: the AI ran 33 unit tests (14 new), then the real detection code with the real engine on 5 finished games on the PC, and the page at phone size in a desktop browser. Not yet tried by the owner on the phone.
+
+| Game, side checked | Time | Found | Missed | Extra |
+|---|---|---|---|---|
+| Owner's game, White | 97 s | 8 | 0 | 1 (21.h3: 22 here, 18 in the reference) |
+| Lichess game 1, White | 25 s | 1 | 0 | 0 |
+| Lichess game 2, Black | 41 s | 1 | 0 | 0 |
+| Lichess game 3, Black | 52 s | 1 | 0 | 0 |
+| Lichess game 4, Black | 33 s | 1 | 0 | 0 |
+
+The owner's game was compared with the 5 s reference run, the others with the analysis Lichess stores (same 20-point rule).
+
+- What went wrong (including AI mistakes): the AI had estimated about 80 s for a 40-move game with 10 candidates. The owner's 35-move game had 16 candidates and took 97 s.
+- Open problem: the count is not repeatable. A second run of the owner's game, on the page, took 97 s and found 6 blunders instead of 8. The two worst were the same (34.Qc7+, 35.Bc6), but the third was 12.Bb5 instead of 16.d3. Likely cause: searching by time does a different amount of work each run. This matters because success is measured by the count. Proposed, not tested or approved: search a fixed number of positions (nodes) instead of a fixed time.
+- Known limits: only one of the 5 games is the owner's. Drops near 20 can still go either way. Results are lost on refresh until step 5.
+- Next: owner tries it on the phone. Decide on the repeatability fix before step 4.

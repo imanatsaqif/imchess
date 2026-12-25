@@ -16,6 +16,6 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - Report what changed, what was checked, and what was not.
 
 ## Current state
-Steps 1 and 2 are done (engine timing, PGN paste and board). Engine setting: 0.5 s per position, then 2 s on candidate blunders. Next: step 3, blunder detection, only when the owner says so.
+Steps 1 to 3 are done (engine timing, PGN paste and board, blunder detection). Open problem: blunder counts differ between runs of the same game (see the build log); settle that before step 4, and start step 4 only when the owner says so.
 Check with `npm test` and `npm run build`. The engine test page is `engine-test.html`.
 Publish with `sh scripts/deploy.sh`. `MEMORY.md` and the PRD are local only; never commit them.

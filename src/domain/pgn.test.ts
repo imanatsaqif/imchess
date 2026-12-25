@@ -36,8 +36,8 @@ describe('parsePgn accepts finished games', () => {
   it('handles castling, en passant and promotion', () => {
     const game = read('1. e4 a6 2. e5 d5 3. exd6 Nc6 4. dxc7 Nf6 5. cxd8=Q+ Nxd8 6. Nf3 e6 7. Be2 Be7 8. O-O O-O 1/2-1/2')
     expect(game.moves[4].fen.split(' ')[0]).toBe('rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR')
-    expect(game.moves[8].san).toBe('cxd8=Q+')
-    expect(game.moves[14]).toMatchObject({ from: 'e1', to: 'g1' })
+    expect(game.moves[8]).toMatchObject({ san: 'cxd8=Q+', uci: 'c7d8q' })
+    expect(game.moves[14]).toMatchObject({ from: 'e1', to: 'g1', uci: 'e1g1' })
   })
 
   it('does not show placeholder tag values', () => {

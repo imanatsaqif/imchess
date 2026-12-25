@@ -2,6 +2,8 @@ import { Chess } from 'chess.js'
 
 export type Move = {
   san: string
+  /** Same move in engine notation, such as e7e8q. */
+  uci: string
   from: string
   to: string
   /** Position after this move. */
@@ -60,7 +62,7 @@ export function parsePgn(text: string): PgnResult {
       date: known(headers.Date),
       termination: known(headers.Termination),
       startFen: history[0].before,
-      moves: history.map((m) => ({ san: m.san, from: m.from, to: m.to, fen: m.after, check: /[+#]$/.test(m.san) })),
+      moves: history.map((m) => ({ san: m.san, uci: m.lan, from: m.from, to: m.to, fen: m.after, check: /[+#]$/.test(m.san) })),
     },
   }
 }

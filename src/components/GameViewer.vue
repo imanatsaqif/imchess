@@ -4,6 +4,7 @@ import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Key } from '@lichess-org/chessground/types'
 import type { Game } from '../domain/pgn'
+import BlunderReport from './BlunderReport.vue'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ close: [] }>()
@@ -82,6 +83,8 @@ watch([ply, flipped], async () => {
       <button aria-label="Last position" :disabled="ply === last" @click="go(last)">&gt;|</button>
       <button @click="flipped = !flipped">Flip</button>
     </div>
+
+    <BlunderReport :game="game" :ply="ply" @side="flipped = $event === 'black'" @show="go" />
 
     <ol ref="listEl" class="moves" aria-label="Moves">
       <li v-for="row in rows" :key="row.n">
