@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+
+# Personal notes, not published
+MEMORY.md
+docs/PRD-imChess-MVP.md
+.claude/

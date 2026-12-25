@@ -1,0 +1,105 @@
+import { Engine } from './engine'
+import { drops, winChance } from './scoring'
+import { gameName, san, uci } from './game'
+import reference from './reference.json'
+
+const BIG_DROP = 20
+const LIMIT_S = 120
+const SETTINGS = [200, 500, 1000]
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const buttons = $('buttons'), bar = $<HTMLProgressElement>('bar'), status = $('status'), out = $('out'), copy = $<HTMLButtonElement>('copy')
+
+const label = (ply: number) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}${san[ply]}`
+const big = (ds: number[]) => ds.flatMap((d, i) => (d >= BIG_DROP ? [i] : []))
+const list = (plies: number[], ds: number[]) => plies.map((p) => `${label(p)} (${ds[p].toFixed(0)})`).join(', ') || 'none'
+const refDrops = drops(reference.scores.map((s) => winChance(s as Parameters<typeof winChance>[0])))
+const refBig = big(refDrops)
+
+const header = [
+  `Game: ${gameName}, ${uci.length} plies`,
+  `Reference: ${reference.movetime} ms per position on a PC, big drops: ${list(refBig, refDrops)}`,
+  `Device: ${navigator.userAgent}`,
+  `Cores: ${navigator.hardwareConcurrency}`,
+]
+const reports: string[] = []
+
+async function run(engine: Engine, ms: number) {
+  await engine.newGame()
+  let hidden = document.hidden
+  const onHide = () => { hidden ||= document.hidden }
+  document.addEventListener('visibilitychange', onHide)
+  const chances: number[] = [], depths: number[] = []
+  const start = performance.now()
+  try {
+    for (let i = 0; i <= uci.length; i++) {
+      const r = await engine.search(uci.slice(0, i), ms)
+      chances.push(winChance(r.score))
+      depths.push(r.depth)
+      bar.value = (i + 1) / (uci.length + 1)
+      status.textContent = `${ms} ms: position ${i + 1} of ${uci.length + 1}`
+    }
+  } finally {
+    document.removeEventListener('visibilitychange', onHide)
+  }
+  const seconds = (performance.now() - start) / 1000
+  const ds = drops(chances), found = big(ds)
+  const sorted = [...depths].sort((a, b) => a - b)
+  reports.push([
+    `--- ${ms} ms per position ---`,
+    `Total: ${seconds.toFixed(1)} s (${seconds <= LIMIT_S ? 'within' : 'over'} ${LIMIT_S} s)`,
+    `Projected for a 40-move game: ${((seconds / chances.length) * 81).toFixed(0)} s`,
+    `Depth: median ${sorted[sorted.length >> 1]}, lowest ${sorted[0]}`,
+    `Big drops: ${list(found, ds)}`,
+    `Missed vs reference: ${list(refBig.filter((p) => !found.includes(p)), refDrops)}`,
+    `Extra vs reference: ${list(found.filter((p) => !refBig.includes(p)), ds)}`,
+    ...(hidden ? ['INVALID: the page was hidden during this run. Please repeat.'] : []),
+  ].join('\n'))
+}
+
+const text = () => [...header, ...reports].join('\n')
+
+async function start(settings: number[]) {
+  const all = buttons.querySelectorAll('button')
+  all.forEach((b) => (b.disabled = true))
+  let lock: WakeLockSentinel | undefined
+  let engine: Engine | undefined
+  try {
+    lock = await navigator.wakeLock?.request('screen').catch(() => undefined)
+    status.textContent = 'Loading engine...'
+    const t = performance.now()
+    engine = new Engine('./engine/stockfish-19-lite-single.js')
+    await engine.init()
+    reports.push(`Engine load: ${((performance.now() - t) / 1000).toFixed(1)} s, wake lock: ${lock ? 'on' : 'unavailable'}`)
+    for (const ms of settings) { await run(engine, ms); out.textContent = text() }
+    status.textContent = 'Done. Copy the results and send them back.'
+  } catch (e) {
+    reports.push(`FAILED: ${e instanceof Error ? e.message : e}`)
+    status.textContent = 'The test failed. Copy the results and send them back.'
+  } finally {
+    out.textContent = text()
+    engine?.stop()
+    await lock?.release()
+    copy.disabled = false
+    all.forEach((b) => (b.disabled = false))
+  }
+}
+
+function addButton(name: string, settings: number[], main = false) {
+  const b = document.createElement('button')
+  b.textContent = name
+  if (main) b.className = 'main'
+  b.onclick = () => start(settings)
+  buttons.append(b)
+}
+
+$('game').textContent = `Game: ${gameName}`
+addButton('Run all three', SETTINGS, true)
+SETTINGS.forEach((ms) => addButton(`Only ${ms / 1000} s`, [ms]))
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(text())
+    status.textContent = 'Copied.'
+  } catch {
+    status.textContent = 'Copy failed. Select the text by hand.'
+  }
+}

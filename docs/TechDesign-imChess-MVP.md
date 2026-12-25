@@ -1,0 +1,46 @@
+# Technical design
+
+## Stack
+- Vue 3, Vite, Pinia, TypeScript
+- chess.js (rules, PGN), @lichess-org/chessground (board)
+- `stockfish` npm package, **lite single-threaded** build in a Web Worker (works on static hosting without special headers)
+- IndexedDB, vite-plugin-pwa
+- Vitest, Playwright
+- Hosting: GitHub Pages (free, HTTPS)
+
+License: Stockfish and chessground are GPL, so the project is GPL-3.0.
+
+## Modules
+- `services/chesscom`: archives list, then monthly games, one request at a time
+- `services/engine`: UCI wrapper, one analysis at a time
+- `domain/analysis`: find blunders (pure functions)
+- `domain/reasons`: rule-based explanations
+- `domain/review`: puzzle scheduling
+- `storage`: games, blunders, attempts
+
+## Blunder detection (starting assumptions, tune on real games)
+- Convert engine score to win chance; check only the owner's moves.
+- Blunder: win chance drops by 20 points or more. Keep the 3 largest.
+- A guess passes if it loses less than 5 points against the best move.
+- Fast first pass on all moves, deeper pass on candidates.
+
+## Reason rules (v1)
+Allows mate, leaves a piece undefended, allows a fork, misses a free piece. Otherwise no reason.
+
+## Puzzle schedule
+Due after 1, 3, 7, 21 days. A wrong answer resets to 1.
+
+## Risks
+- Analysis speed and battery on the phone: unmeasured, test this first.
+- Browser storage can be cleared; backup arrives in v1.1.
+- Chess.com data can lag, so paste PGN is required.
+
+## Build order
+1. Spike: deploy a minimal page to GitHub Pages, run Stockfish on the phone and time one full game with a few engine time settings, noting time and results for each.
+2. PGN paste and board.
+3. Blunder detection with tests.
+4. Guess-then-check screen.
+5. Chess.com sync and storage.
+6. Puzzles.
+7. PWA and deploy.
+8. Demo mode (real games, opponent names removed) and README.
