@@ -1,0 +1,69 @@
+import type { Blunder, Color } from './analysis'
+import type { Game } from './pgn'
+
+export type SavedAnalysis = {
+  side: Color
+  blunders: Blunder[]
+  /** What the owner did with each blunder, by ply. */
+  reviewed: Record<number, 'solved' | 'shown'>
+}
+
+export type SavedGame = {
+  id: string
+  pgn: string
+  white: string
+  black: string
+  result: Game['result']
+  timeControl?: string
+  /** Milliseconds. Missing when the PGN has no date. */
+  playedAt?: number
+  /** Set for games that came from Chess.com. */
+  url?: string
+  analysis?: SavedAnalysis
+}
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+/** Noon UTC, so the day stays the same in nearly every time zone. */
+function dateToTime(date?: string): number | undefined {
+  const time = /^\d{4}\.\d\d\.\d\d$/.test(date ?? '') ? Date.parse(`${date!.replaceAll('.', '-')}T12:00Z`) : NaN
+  return Number.isNaN(time) ? undefined : time
+}
+
+export function toSavedGame(pgn: string, game: Game, synced?: { url: string; endTime: number }): SavedGame {
+  const { white, black, result, timeControl } = game
+  return {
+    // No date: pasted and synced copies of one game can carry different dates.
+    // shortcut: two identical games between the same players count as one, add the date if that ever happens
+    id: [white.toLowerCase(), black.toLowerCase(), result, ...game.moves.map((m) => m.uci)].join(' '),
+    pgn, white, black, result, timeControl,
+    playedAt: synced ? synced.endTime * 1000 : dateToTime(game.date),
+    url: synced?.url,
+  }
+}
+
+/** Adds a game that may be stored already. Never loses its analysis or its Chess.com details. */
+export function mergeGame(stored: SavedGame | undefined, added: SavedGame): SavedGame {
+  if (!stored) return added
+  return added.url ? { ...added, analysis: stored.analysis } : stored
+}
+
+export function sideOf(game: Pick<SavedGame, 'white' | 'black'>, username: string): Color | undefined {
+  if (sameName(game.white, username)) return 'white'
+  return sameName(game.black, username) ? 'black' : undefined
+}
+
+/** Newest first, undated on top. Hides games synced for a different username, such as a mistyped one. */
+export function listGames(games: SavedGame[], username: string): SavedGame[] {
+  const time = (g: SavedGame) => g.playedAt ?? Number.MAX_SAFE_INTEGER
+  return games.filter((g) => !g.url || sideOf(g, username)).sort((a, b) => time(b) - time(a))
+}
+
+/** "600" is 10 min, "180+2" is 3 min + 2 s, "1/86400" is a daily game. */
+export function timeLabel(timeControl?: string): string | undefined {
+  if (timeControl?.includes('/')) return 'Daily'
+  const [, base, extra] = timeControl?.match(/^(\d+)(?:\+(\d+))?$/) ?? []
+  if (!base) return undefined
+  const start = +base < 60 ? `${base} s` : `${+(+base / 60).toFixed(1)} min`
+  return +extra ? `${start} + ${extra} s` : start
+}

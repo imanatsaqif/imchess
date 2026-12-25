@@ -174,3 +174,12 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong (including AI mistakes): the AI had told the owner to expect 15 of 31 and used 21.Rxb7 as an example of winning a pawn; it took a bishop, so the rule correctly stays silent. Two texts claimed more than was proved ("for a knight", "you lost material") and were reworded. The AI text first held the owner's rating, which would have been published; removed.
 - Known limits: 17 of the owner's 31 still have no reason. The checks were done by the same AI that wrote the rules. AI chat answers can be wrong; the app says so.
 - Next: owner tries it on the phone, then step 5, Chess.com sync and storage.
+
+## 2026-12-25: step 5, Chess.com sync and storage
+- Asked: do step 5, then stop.
+- Done, sync: the owner types their Chess.com username and gets finished standard games from the 2 latest months with games, one request at a time. Variants are skipped. Each month is saved as it arrives, so a later failure keeps it.
+- Done, storage: games, found blunders and which ones were reviewed are kept in the browser (IndexedDB, no new dependency). The same game synced and pasted counts once. The side is picked automatically when the username is in the game.
+- How it was checked, and by whom: the AI ran 81 unit tests (9 new). In a desktop browser at phone size, with a well-known public account: first sync (34 games), second sync (0 new), unknown and invalid usernames, no connection, a pasted copy of a synced game with another date, results after a reload, and a failed save. Not yet tried by the owner, on the phone, or with the owner's account.
+- What went wrong (including AI mistakes): Chess.com refused command-line requests (403), so its answers were checked from the browser, where the app runs. The AI's own review found two problems, both fixed: a result could be lost without a message if the game had failed to save first, and the paste box was below a long list.
+- Known limits: Chess.com can take 12 hours or more to list a new game, so pasting stays. Clearing site data deletes everything; backup is planned for v1.1. Games cannot be deleted in the app.
+- Next: owner tries the sync on the phone, then step 6, puzzles.

@@ -17,6 +17,7 @@ export type Game = {
   result: '1-0' | '0-1' | '1/2-1/2'
   date?: string
   termination?: string
+  timeControl?: string
   startFen: string
   moves: Move[]
 }
@@ -61,6 +62,7 @@ export function parsePgn(text: string): PgnResult {
       result,
       date: known(headers.Date),
       termination: known(headers.Termination),
+      timeControl: known(headers.TimeControl),
       startFen: history[0].before,
       moves: history.map((m) => ({ san: m.san, uci: m.lan, from: m.from, to: m.to, fen: m.after, check: /[+#]$/.test(m.san) })),
     },

@@ -1,23 +1,24 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Blunder, Color } from '../domain/analysis'
+import type { SavedAnalysis } from '../domain/library'
 import { moveLabel } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import BlunderReport from './BlunderReport.vue'
 import ChessBoard from './ChessBoard.vue'
 import GuessBlunder from './GuessBlunder.vue'
 
-const props = defineProps<{ game: Game }>()
-defineEmits<{ close: [] }>()
+const props = defineProps<{ game: Game; owner?: Color; saved?: SavedAnalysis }>()
+const emit = defineEmits<{ save: [analysis: SavedAnalysis]; close: [] }>()
 
 /** Number of moves played: 0 is the starting position. */
 const ply = ref(0)
-const flipped = ref(false)
+const flipped = ref((props.owner ?? props.saved?.side) === 'black')
 const listEl = ref<HTMLElement>()
 
 /** The blunders being practised, and which one is open. */
 const practice = shallowRef<{ side: Color; blunders: Blunder[]; index: number }>()
-const reviewed = ref<Record<number, 'solved' | 'shown'>>({})
+const analysis = shallowRef(props.saved)
 
 const last = computed(() => props.game.moves.length)
 const current = computed(() => props.game.moves[ply.value - 1])
@@ -33,7 +34,11 @@ const go = (to: number) => { ply.value = Math.min(last.value, Math.max(0, to)) }
 
 function setSide(side: Color) {
   flipped.value = side === 'black'
-  reviewed.value = {}
+}
+
+function keep(next: SavedAnalysis) {
+  analysis.value = next
+  emit('save', next)
 }
 
 function open(index: number) {
@@ -50,7 +55,8 @@ function startPractice(side: Color, blunders: Blunder[], index: number) {
 function markReviewed(solved: boolean) {
   const p = practice.value!
   const { ply } = p.blunders[p.index]
-  if (solved || !reviewed.value[ply]) reviewed.value = { ...reviewed.value, [ply]: solved ? 'solved' : 'shown' }
+  const { reviewed } = analysis.value!
+  if (solved || !reviewed[ply]) keep({ ...analysis.value!, reviewed: { ...reviewed, [ply]: solved ? 'solved' : 'shown' } })
 }
 
 function closePractice() {
@@ -106,7 +112,10 @@ watch([ply, practice], async () => {
       <button @click="flipped = !flipped">Flip</button>
     </div>
 
-    <BlunderReport :game="game" :reviewed="reviewed" @side="setSide" @practice="startPractice" />
+    <BlunderReport
+      :game="game" :owner="owner" :saved="analysis" @side="setSide" @practice="startPractice"
+      @found="(side, blunders) => keep({ side, blunders, reviewed: {} })"
+    />
 
     <ol ref="listEl" class="moves" aria-label="Moves">
       <li v-for="row in rows" :key="row.n">
@@ -115,7 +124,7 @@ watch([ply, practice], async () => {
       </li>
     </ol>
     <p class="summary">{{ summary }}</p>
-    <button @click="$emit('close')">Open another game</button>
+    <button @click="$emit('close')">Back to your games</button>
   </section>
 </template>
 

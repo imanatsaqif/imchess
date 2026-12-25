@@ -2,16 +2,24 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { worst, type Blunder, type Color, type Progress } from '../domain/analysis'
 import { moveLabel } from '../domain/moves'
+import type { SavedAnalysis } from '../domain/library'
 import type { Game } from '../domain/pgn'
 import { analyzeGame, type Analysis } from '../services/analyzeGame'
 
-const props = defineProps<{ game: Game; reviewed: Record<number, 'solved' | 'shown'> }>()
-const emit = defineEmits<{ side: [side: Color]; practice: [side: Color, blunders: Blunder[], index: number] }>()
+const props = defineProps<{
+  game: Game
+  /** The owner's side when their username is in the game. */
+  owner?: Color
+  saved?: SavedAnalysis
+}>()
+const emit = defineEmits<{ side: [side: Color]; found: [side: Color, blunders: Blunder[]]; practice: [side: Color, blunders: Blunder[], index: number] }>()
 
-const side = ref<Color>()
-const state = ref<'idle' | 'running' | 'done' | 'failed'>('idle')
+const side = ref(props.owner ?? props.saved?.side)
+const savedState = () => (side.value && props.saved?.side === side.value ? 'done' : 'idle')
+const state = ref<'idle' | 'running' | 'done' | 'failed'>(savedState())
 const progress = shallowRef<Progress>()
-const blunders = shallowRef<Blunder[]>([])
+const blunders = computed(() => props.saved?.blunders ?? [])
+const reviewed = computed(() => props.saved?.reviewed ?? {})
 let analysis: Analysis | undefined
 
 const showAll = ref(false)
@@ -31,19 +39,20 @@ const moveName = (ply: number) => moveLabel(ply, props.game.moves[ply].san)
 
 function choose(value: Color) {
   side.value = value
-  state.value = 'idle'
+  state.value = savedState()
   emit('side', value)
 }
 
 async function start() {
-  if (!side.value) return
+  const player = side.value
+  if (!player) return
   state.value = 'running'
   progress.value = undefined
-  const run = (analysis = analyzeGame(props.game, side.value, (p) => { if (analysis === run) progress.value = p }))
+  const run = (analysis = analyzeGame(props.game, player, (p) => { if (analysis === run) progress.value = p }))
   try {
     const found = await run.result
     if (analysis !== run) return
-    blunders.value = found
+    emit('found', player, found)
     showAll.value = false
     state.value = 'done'
   } catch {
@@ -55,7 +64,7 @@ function cancel() {
   const run = analysis
   analysis = undefined
   run?.cancel()
-  state.value = 'idle'
+  state.value = savedState()
 }
 onBeforeUnmount(cancel)
 </script>
@@ -70,7 +79,8 @@ onBeforeUnmount(cancel)
     </template>
 
     <template v-else>
-      <fieldset>
+      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}.</p>
+      <fieldset v-else>
         <legend>Which side did you play?</legend>
         <label v-for="c in (['white', 'black'] as const)" :key="c">
           <input type="radio" name="side" :value="c" :checked="side === c" @change="choose(c)">
