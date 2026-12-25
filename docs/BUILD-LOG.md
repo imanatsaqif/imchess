@@ -54,3 +54,18 @@ Owner's game (70 plies, reference 5 s, 12 large drops by both players):
 - Seen: two 0.2 s runs of the same game gave different lists, so drops near 20 points are not stable. The size of a drop also changes with search time (34.Qc7+ was 91 in the reference, about 45 at all three settings).
 - Decision and why: no engine setting chosen; that needs phone results. MEMORY.md and the PRD stay out of the public repo because they hold personal details. Published from a gh-pages branch, because the GitHub token cannot push workflow files.
 - Next: owner runs the page on the phone, noting battery before and after. Then choose an engine setting.
+
+## 2026-12-25: step 1, phone results
+- Asked: the owner ran the timing page on their phone (Samsung M15, power saving mode on) and sent the results.
+- Done: all three settings finished within 2 minutes. Engine load 5.3 s. Wake lock worked. Battery read 91% before and after.
+
+| Phone, owner's game | Time | Projected, 40 moves | Median depth | Missed / extra, both players | Missed / extra, owner's moves only |
+|---|---|---|---|---|---|
+| 0.2 s | 14.1 s | 16 s | 12 | 4 / 0 | 3 / 0 |
+| 0.5 s | 34.9 s | 40 s | 14 | 2 / 2 | 0 / 1 |
+| 1 s | 69.5 s | 79 s | 15 | 2 / 1 | 1 / 0 |
+
+- How it was checked, and by whom: run by the owner on the phone, compared with the PC reference by the page.
+- Limits: one game and one run per setting. Earlier PC runs showed that drops near 20 points change between runs.
+- Proposed, not yet approved: 0.5 s for every position, then a 2 s second look at the candidate blunders.
+- Next: owner approves the setting, then step 2.
