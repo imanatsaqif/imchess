@@ -3,7 +3,8 @@ export type Color = 'white' | 'black'
 /** Engine score for the side to move. "mate 0" means the side to move is checkmated. */
 export type Score = { type: 'cp' | 'mate'; value: number }
 
-export type Evaluation = { score: Score; best?: string }
+/** line: the engine's expected moves in UCI, starting with best. */
+export type Evaluation = { score: Score; best?: string; line?: string[] }
 
 /** Evaluates the position after the given UCI moves, searching a fixed number of nodes. */
 export type Search = (moves: string[], nodes: number) => Promise<Evaluation>
@@ -17,6 +18,8 @@ export type Blunder = {
   drop: number
   /** The engine's preferred move, in UCI. */
   best?: string
+  /** How the opponent could answer the blunder, in UCI. */
+  punishment: string[]
 }
 
 /**
@@ -47,7 +50,7 @@ export function judgeMove(ply: number, played: string, before: Evaluation, after
   const to = 100 - winChance(after.score)
   // The engine's own first choice is never a mistake; any drop there is search noise.
   const drop = before.best === played ? 0 : Math.max(0, from - to)
-  return { ply, before: from, after: to, drop, best: before.best }
+  return { ply, before: from, after: to, drop, best: before.best, punishment: after.line ?? (after.best ? [after.best] : []) }
 }
 
 /** Largest drop first; equal drops keep game order. */

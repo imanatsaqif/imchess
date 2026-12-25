@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { worst, type Blunder, type Color, type Progress } from '../domain/analysis'
+import { moveLabel } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import { analyzeGame, type Analysis } from '../services/analyzeGame'
 
-const props = defineProps<{ game: Game; ply: number }>()
-const emit = defineEmits<{ side: [side: Color]; show: [ply: number] }>()
+const props = defineProps<{ game: Game; reviewed: Record<number, 'solved' | 'shown'> }>()
+const emit = defineEmits<{ side: [side: Color]; practice: [side: Color, blunders: Blunder[], index: number] }>()
 
 const side = ref<Color>()
 const state = ref<'idle' | 'running' | 'done' | 'failed'>('idle')
@@ -13,7 +14,8 @@ const progress = shallowRef<Progress>()
 const blunders = shallowRef<Blunder[]>([])
 let analysis: Analysis | undefined
 
-const top = computed(() => worst(blunders.value))
+const showAll = ref(false)
+const shown = computed(() => worst(blunders.value, showAll.value ? blunders.value.length : 3))
 const status = computed(() => {
   const p = progress.value
   if (!p) return 'Loading the engine...'
@@ -23,9 +25,9 @@ const summary = computed(() => {
   const n = blunders.value.length
   if (!n) return 'No blunders found in this game.'
   if (n === 1) return '1 blunder found.'
-  return n > 3 ? `${n} blunders found. These are the 3 worst.` : `${n} blunders found, worst first.`
+  return n > 3 && !showAll.value ? `${n} blunders found. These are the 3 worst.` : `${n} blunders found, worst first.`
 })
-const moveName = (ply: number) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'} ${props.game.moves[ply].san}`
+const moveName = (ply: number) => moveLabel(ply, props.game.moves[ply].san)
 
 function choose(value: Color) {
   side.value = value
@@ -42,6 +44,7 @@ async function start() {
     const found = await run.result
     if (analysis !== run) return
     blunders.value = found
+    showAll.value = false
     state.value = 'done'
   } catch {
     if (analysis === run) state.value = 'failed'
@@ -77,14 +80,17 @@ onBeforeUnmount(cancel)
 
       <div v-if="state === 'done'" role="status">
         <p class="summary">{{ summary }}</p>
-        <ol v-if="top.length">
-          <li v-for="b in top" :key="b.ply">
-            <button :aria-current="ply === b.ply + 1 ? 'step' : undefined" @click="$emit('show', b.ply + 1)">
+        <p v-if="shown.length" class="hint">Tap one to find a safer move.</p>
+        <ol v-if="shown.length">
+          <li v-for="(b, i) in shown" :key="b.ply">
+            <button @click="$emit('practice', side!, shown, i)">
               <strong>{{ moveName(b.ply) }}</strong>
-              <span>Win chance {{ Math.round(b.before) }}% to {{ Math.round(b.after) }}%</span>
+              <span v-if="reviewed[b.ply]">{{ reviewed[b.ply] === 'solved' ? 'Solved' : 'Answer seen' }}</span>
+              <span v-else>Lost {{ Math.round(b.drop) }} points</span>
             </button>
           </li>
         </ol>
+        <button v-if="blunders.length > 3" class="all" @click="showAll = !showAll">{{ showAll ? 'Show only the 3 worst' : `Show all ${blunders.length} blunders` }}</button>
       </div>
       <template v-else>
         <p v-if="state === 'failed'" class="error" role="alert">The analysis stopped before it finished. Please try again.</p>
@@ -107,6 +113,6 @@ label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px;
 input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
 li button { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding: .4rem .75rem; }
-li button[aria-current] { background: #ecd9c3; }
+.all { width: 100%; margin-top: .5rem; }
 .main { width: 100%; }
 </style>

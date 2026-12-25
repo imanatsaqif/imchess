@@ -133,3 +133,14 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Decision and why: engine settings are now fixed, because changing them would change the blunder counts and the 10-game baseline.
 - Not checked: the owner using the main app (paste, board, blunder list) on the phone.
 - Next: step 4, the guess-then-check screen, when the owner says so.
+
+## 2026-12-25: step 4, guess-then-check screen
+- Asked: do step 4 with a "Show all blunders" button, then stop.
+- Done: tap a blunder to see the board just before it, and play a safer move. The engine checks it, with retry or "Show the answer". The answer shows the best move, the opponent's reply to the original move, and both on the board with arrows. The list shows the 3 worst by default, or all, and marks each one solved or seen.
+- How a guess is judged (`domain/guess.ts`): the positions after the best move and after the guess are searched with the same number of nodes (400,000). It passes if it loses less than 5 points of win chance. The original move is always refused.
+- Not included: short reasons ("this leaves a piece undefended"). They are in the v1 plan but in no build step. Proposed as a small step after this one.
+- What went wrong (including AI mistakes): two wrong expectations in the AI's own unit test (one used an impossible position). Reopening a solved blunder and viewing the answer would have lost its "Solved" mark; fixed.
+- How it was checked, and by whom: the AI ran 43 unit tests (10 new) and clicked through the owner's game at phone size in a desktop browser: original move refused, weak move refused, best move accepted, promotion, show answer, show all. A good second-choice move (2.e4 where the engine preferred 2.e3) was accepted. Playing as Black was opened but no guess was made. Not yet tried by the owner on the phone.
+- Engine settings for counting blunders: unchanged, still 7 in the owner's game.
+- Known limits: progress is lost on refresh until step 5. A guess needs up to 800,000 nodes, so by calculation up to about 7 s on the phone; not measured.
+- Next: owner tries it on the phone, then short reasons or step 5.

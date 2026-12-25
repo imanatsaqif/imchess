@@ -37,12 +37,18 @@ export class Engine {
 
   async search(moves: string[], limit: { ms: number } | { nodes: number }): Promise<Result> {
     let result: Result | undefined
+    let line: string[] = []
     const position = moves.length ? `position startpos moves ${moves.join(' ')}` : 'position startpos'
     await this.ask([position, 'ms' in limit ? `go movetime ${limit.ms}` : `go nodes ${limit.nodes}`], 'bestmove', (l) => {
       const best = l.match(/^bestmove ([a-h][1-8]\S+)/)?.[1]
-      if (best && result) result.best = best
+      if (best && result) {
+        result.best = best
+        // A cut-off search can end on a different move than its last printed line.
+        result.line = line[0] === best ? line : [best]
+      }
       if (/ (lower|upper)bound/.test(l)) return
       const m = l.match(/^info .*?\bdepth (\d+).*? score (cp|mate) (-?\d+)/)
+      if (m) line = l.match(/ pv (.+)$/)?.[1].trim().split(' ') ?? []
       if (m) result = { depth: +m[1], score: { type: m[2] as Score['type'], value: +m[3] } }
     })
     if (!result) throw new Error('Engine returned no score')
