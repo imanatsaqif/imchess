@@ -58,7 +58,7 @@ async function run(engine: Engine, ms: number) {
 }
 
 /** What this PC found with the current SETTINGS. Update it whenever they change. */
-const EXPECTED = '12.Bb5 29.0, 16.d3 26.9, 17.fxg5 20.2, 22.f8=Q 26.6, 25.Qc4 36.9, 34.Qc7+ 46.5, 35.Bc6 50.2'
+const EXPECTED = '12.Bb5 28.4, 16.d3 24.5, 21.h3 26.4, 22.f8=Q 30.5, 25.Qc4 30.9, 34.Qc7+ 46.9, 35.Bc6 52.3'
 
 /** The app's real blunder detection, to time it and compare this device with the PC. */
 async function blunderCheck(engine: Engine) {

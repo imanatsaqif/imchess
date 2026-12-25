@@ -118,3 +118,12 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong (including AI mistakes): step 1 approved a time-based setting without checking that it gave the same answer twice.
 - Known limits: same count every time does not mean every count is right; moves near the 20-point line can still land on either side of it. The size was chosen on the same 5 games it was tested on. Time now depends on the device: the phone needs about 130,000 nodes per second for this game, or 150,000 for the longest, to stay within 2 minutes. Not measured yet.
 - Next: owner runs "Blunder check" on the engine test page on the phone.
+
+## 2026-12-25: step 3, phone speed
+- Asked: the owner ran "Blunder check" on the phone and sent the results.
+- Result: the phone found exactly the same 7 blunders as the PC, but took 131.1 s, over the 2-minute limit (15.5 million nodes at 118,000 per second).
+- Done: tightened the caps to 4 million nodes for the first look and 8.5 million for the second, 12.5 million in total (was 18). Only long games, or games with more than about 10 suspects, get less work per position.
+- How it was checked, and by whom: the AI ran the 5 games twice each on the PC. Both runs matched for every game.
+- Cost: in the owner's game 17.fxg5 (21 in the reference) is no longer found and 21.h3 (18) now is. Total still 7, same three worst. The other 4 games did not change.
+- Expected on the phone, calculated and not measured: about 102 s for this game, about 106 s at most.
+- Next: owner confirms the time on the phone, then step 4.

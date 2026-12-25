@@ -31,8 +31,8 @@ export const SETTINGS = {
   quickNodes: 50_000,
   deepNodes: 400_000,
   /** Limits per pass. Long games get fewer nodes per position. */
-  quickTotal: 5_000_000,
-  deepTotal: 13_000_000,
+  quickTotal: 4_000_000,
+  deepTotal: 8_500_000,
 }
 
 /** Win chance (0-100) for the side to move. Same curve Lichess publishes. */
