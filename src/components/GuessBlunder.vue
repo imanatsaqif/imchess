@@ -164,7 +164,7 @@ async function copyForAi() {
         <p v-if="solved && guess?.uci === best?.uci" class="good"><strong>{{ guess?.san }}</strong> is the best move.</p>
         <p v-else-if="solved" class="good"><strong>{{ guess?.san }}</strong> is a good move too.</p>
         <p v-if="reason" class="reason">{{ reason }}</p>
-        <p v-else-if="punishment.facts.length" class="reason">The app has no proven reason for this one. {{ punishment.facts.join(' ') }}</p>
+        <p v-else-if="punishment.facts.length" class="reason">{{ punishment.facts.join(' ') }} Tap Punishment to see what follows.</p>
         <p v-if="best">Best move: <strong>{{ moveLabel(ply, best.san) }}</strong></p>
         <p>
           You played <strong>{{ moveLabel(ply, played.san) }}</strong>. Your win chance fell from {{ percent(blunder.before) }} to {{ percent(blunder.after) }}.

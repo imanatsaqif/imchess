@@ -1,6 +1,6 @@
 import type { Blunder } from './analysis'
 import { material } from './material'
-import { formatLine, playMove, type Played } from './moves'
+import { formatLine, moveLabel, playMove, type Played } from './moves'
 
 const MIN_MOVES = 3
 const MAX_MOVES = 7
@@ -33,20 +33,15 @@ export function describePunishment(before: string, after: string, blunder: Blund
   }
   const moves = all.slice(0, settled || MIN_MOVES)
 
-  const facts: string[] = []
-  const check = moves[0].check, capture = isCapture(moves[0])
-  if (moves[0].san.endsWith('#')) facts.push("Your opponent's reply is checkmate.")
-  else if (check && capture) facts.push("Your opponent's reply is a check and a capture.")
-  else if (check) facts.push("Your opponent's reply is a check.")
-  else if (capture) facts.push("Your opponent's reply is a capture.")
-  else facts.push("Your opponent's reply is a quiet move, with no check or capture.")
+  const reply = `Your opponent's best reply is ${moveLabel(blunder.ply + 1, moves[0].san)}`
+  const kind = [moves[0].check && 'a check', isCapture(moves[0]) && 'a capture'].filter(Boolean).join(' and ')
+  const facts = [moves[0].san.endsWith('#') ? `${reply}. That is checkmate.` : `${reply}${kind && `, ${kind}`}.`]
 
   if (settled) {
     const sign = blunder.ply % 2 ? -1 : 1
     const lost = sign * (material(before) - material(moves[settled - 1].fen))
     // A count, not "you lost": the difference can also come from the opponent promoting.
-    if (lost > 0) facts.push(`After the punishment moves, the material count is ${lost} ${lost === 1 ? 'pawn' : 'pawns'} worse for you than before your move.`)
-    else facts.push('After the punishment moves, the material count is no worse for you.')
+    if (lost > 0) facts.push(`A few moves later, the material count is ${lost} ${lost === 1 ? 'pawn' : 'pawns'} worse for you.`)
   }
   return { moves, facts }
 }

@@ -183,3 +183,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong (including AI mistakes): Chess.com refused command-line requests (403), so its answers were checked from the browser, where the app runs. The AI's own review found two problems, both fixed: a result could be lost without a message if the game had failed to save first, and the paste box was below a long list.
 - Known limits: Chess.com can take 12 hours or more to list a new game, so pasting stays. Clearing site data deletes everything; backup is planned for v1.1. Games cannot be deleted in the app.
 - Next: owner tries the sync on the phone, then step 6, puzzles.
+
+## 2026-12-25: clearer text when no reason rule matches
+- Asked: the owner tried the live app on their own account (230 games synced). They found the answers confusing, and said the "no proven reason" message made them stop reading.
+- Done: that sentence is gone. The text now starts with the opponent's best reply, by name, and says to tap Punishment. It still claims no cause. It no longer states when no material is lost.
+- How it was checked, and by whom: the AI ran the unit tests and the build. The owner has not seen the new text yet.
+- Next: the owner decides on explaining the best move and on optional AI.
