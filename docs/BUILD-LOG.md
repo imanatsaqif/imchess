@@ -127,3 +127,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Cost: in the owner's game 17.fxg5 (21 in the reference) is no longer found and 21.h3 (18) now is. Total still 7, same three worst. The other 4 games did not change.
 - Expected on the phone, calculated and not measured: about 102 s for this game, about 106 s at most.
 - Next: owner confirms the time on the phone, then step 4.
+
+## 2026-12-25: step 3 confirmed on the phone
+- Result: the owner ran "Blunder check" on the phone with battery saving on. 97.8 s (limit 120 s), 12.0 million nodes at 123,000 per second, and the same 7 blunders as the PC.
+- Decision and why: engine settings are now fixed, because changing them would change the blunder counts and the 10-game baseline.
+- Not checked: the owner using the main app (paste, board, blunder list) on the phone.
+- Next: step 4, the guess-then-check screen, when the owner says so.

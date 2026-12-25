@@ -16,6 +16,6 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - Report what changed, what was checked, and what was not.
 
 ## Current state
-Steps 1 to 3 are done (engine timing, PGN paste and board, blunder detection). Blunder detection uses fixed node counts, never time, so results repeat; keep it that way. Next: the owner runs "Blunder check" on the engine test page on the phone (limit 2 minutes). Start step 4 only when the owner says so.
+Steps 1 to 3 are done (engine timing, PGN paste and board, blunder detection). Blunder detection uses fixed node counts, never time, so results repeat; keep it that way. Confirmed on the phone: 97.8 s for a 35-move game. Do not change `SETTINGS` without asking: it changes the counts and the baseline. Next: step 4, the guess-then-check screen, only when the owner says so.
 Check with `npm test` and `npm run build`. The engine test page is `engine-test.html`.
 Publish with `sh scripts/deploy.sh`. `MEMORY.md` and the PRD are local only; never commit them.
