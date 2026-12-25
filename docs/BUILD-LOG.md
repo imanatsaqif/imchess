@@ -159,3 +159,18 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Known limits: most blunders get no reason. The "missed a free piece" rule did not fire on any real blunder, so only unit tests cover it. Blunders that lose by several small steps, by losing a pawn near the king, or by missing the opponent's threat are not covered.
 - What went wrong: nothing found in this step. The low coverage was not predicted to the owner beforehand.
 - Next: owner tries it, then step 5, Chess.com sync and storage. More rules only after seeing which blunders lack a reason in more of the owner's games.
+
+## 2026-12-25: more reasons and a fallback
+- Asked: the owner asked what happens to blunders without a reason, and added their recent games. Then: add five new rules and the fallback.
+- Done, rules (general chess rules, not tied to one player): missed checkmate, wins a pawn but loses a piece, a cheaper piece takes a stronger one, a checkmate threat ignored or allowed, and a pawn that promotes.
+- Done, fallback: "Punishment" can be stepped through move by move. With no proven reason, the app says so and gives plain facts (check or capture, material count). "Copy for AI" copies the position and engine moves, without names. The app sends nothing.
+- How it was checked, and by whom: the AI ran 72 unit tests (16 new), then listed the reasons for 56 real blunders from 14 finished games, including both players in some, and checked each reason against the position. The screen was checked at phone size in a desktop browser. Not yet tried by the owner on the phone.
+
+| Real blunders | Reason given | True | Before this step |
+|---|---|---|---|
+| Owner's moves, 11 games | 14 of 31 | 14 | 7 of 31 |
+| All 56 | 22 | 22 | not counted |
+
+- What went wrong (including AI mistakes): the AI had told the owner to expect 15 of 31 and used 21.Rxb7 as an example of winning a pawn; it took a bishop, so the rule correctly stays silent. Two texts claimed more than was proved ("for a knight", "you lost material") and were reworded. The AI text first held the owner's rating, which would have been published; removed.
+- Known limits: 17 of the owner's 31 still have no reason. The checks were done by the same AI that wrote the rules. AI chat answers can be wrong; the app says so.
+- Next: owner tries it on the phone, then step 5, Chess.com sync and storage.

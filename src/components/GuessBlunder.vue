@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { Blunder, Color } from '../domain/analysis'
+import { aiPrompt, describePunishment } from '../domain/fallback'
 import { judgeGuess, type Verdict } from '../domain/guess'
-import { formatLine, isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
+import { isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import { explainBlunder } from '../domain/reasons'
 import { createGuessChecker } from '../services/guessChecker'
@@ -11,16 +12,16 @@ import ChessBoard from './ChessBoard.vue'
 const props = defineProps<{ game: Game; side: Color; blunder: Blunder; position: string; hasNext: boolean }>()
 const emit = defineEmits<{ reviewed: [solved: boolean]; next: []; close: [] }>()
 
-/** How many moves of the opponent's reply to show. */
-const LINE_LENGTH = 3
-
 type State = 'guess' | 'promote' | 'checking' | 'wrong' | 'failed' | 'answer'
 const state = ref<State>('guess')
 const guess = shallowRef<Played>()
 const pending = shallowRef<{ from: string; to: string }>()
 const verdict = shallowRef<Verdict>()
 const solved = ref(false)
-const view = ref<'before' | 'best' | 'punishment'>('best')
+const view = ref<'best' | 'punishment'>('best')
+/** Moves of the punishment already shown on the board. */
+const step = ref(0)
+const copied = ref('')
 
 const checker = createGuessChecker()
 let alive = true
@@ -32,8 +33,8 @@ const before = props.game.moves[ply - 1]?.fen ?? props.game.startFen
 const history = props.game.moves.slice(0, ply).map((m) => m.uci)
 const dests = legalMoves(before)
 const best = props.blunder.best ? playMove(before, props.blunder.best) : undefined
-const reply = props.blunder.punishment[0] ? playMove(played.fen, props.blunder.punishment[0]) : undefined
-const replyLine = formatLine(played.fen, ply + 1, props.blunder.punishment.slice(0, LINE_LENGTH))
+const punishment = describePunishment(before, played.fen, props.blunder)
+const line = punishment.moves
 const reason = explainBlunder(before, played.uci, props.blunder)
 const percent = (n: number) => `${Math.round(n)}%`
 
@@ -44,9 +45,12 @@ const board = computed(() => {
   if (state.value === 'answer') {
     if (view.value === 'best' && best) return { fen: before, arrow: { from: best.from, to: best.to, color: 'green' as const } }
     if (view.value === 'punishment') {
+      const shown = line[step.value - 1] ?? played
+      const next = line[step.value]
       return {
-        fen: played.fen, lastMove: [played.from, played.to], check: played.check,
-        arrow: reply && { from: reply.from, to: reply.to, color: 'red' as const },
+        fen: shown.fen, lastMove: [shown.from, shown.to], check: shown.check,
+        // Red for the opponent's moves, green for the owner's.
+        arrow: next && { from: next.from, to: next.to, color: step.value % 2 ? ('green' as const) : ('red' as const) },
       }
     }
   }
@@ -97,8 +101,22 @@ function retry() {
 function finish(success: boolean) {
   solved.value = success
   view.value = 'best'
+  step.value = 0
   state.value = 'answer'
   emit('reviewed', success)
+}
+function showPunishment() {
+  view.value = 'punishment'
+  step.value = 0
+}
+
+async function copyForAi() {
+  try {
+    await navigator.clipboard.writeText(aiPrompt(before, played, props.blunder, reason))
+    copied.value = 'Copied. Paste it into an AI chat. Its answer can be wrong, so check the moves here.'
+  } catch {
+    copied.value = 'Copying did not work in this browser.'
+  }
 }
 </script>
 
@@ -146,16 +164,25 @@ function finish(success: boolean) {
         <p v-if="solved && guess?.uci === best?.uci" class="good"><strong>{{ guess?.san }}</strong> is the best move.</p>
         <p v-else-if="solved" class="good"><strong>{{ guess?.san }}</strong> is a good move too.</p>
         <p v-if="reason" class="reason">{{ reason }}</p>
+        <p v-else-if="punishment.facts.length" class="reason">The app has no proven reason for this one. {{ punishment.facts.join(' ') }}</p>
         <p v-if="best">Best move: <strong>{{ moveLabel(ply, best.san) }}</strong></p>
         <p>
           You played <strong>{{ moveLabel(ply, played.san) }}</strong>. Your win chance fell from {{ percent(blunder.before) }} to {{ percent(blunder.after) }}.
-          <template v-if="replyLine">Your opponent could answer <strong>{{ replyLine }}</strong></template>
         </p>
         <div class="row">
           <button v-if="best" :aria-pressed="view === 'best'" @click="view = 'best'">Best move</button>
-          <button v-if="reply" :aria-pressed="view === 'punishment'" @click="view = 'punishment'">Punishment</button>
+          <button v-if="line.length" :aria-pressed="view === 'punishment'" @click="showPunishment">Punishment</button>
+        </div>
+        <div v-if="view === 'punishment'" class="steps">
+          <button aria-label="Previous move of the punishment" :disabled="step === 0" @click="step--">&lt;</button>
+          <ol aria-label="Punishment">
+            <li v-for="(m, i) in line" :key="i" :class="{ shown: i < step }" :aria-current="i === step - 1 ? 'step' : undefined">{{ i === 0 || (ply + 1 + i) % 2 === 0 ? moveLabel(ply + 1 + i, m.san) : m.san }}</li>
+          </ol>
+          <button aria-label="Next move of the punishment" :disabled="step === line.length" @click="step++">&gt;</button>
         </div>
         <button v-if="hasNext" class="main wide" @click="$emit('next')">Next blunder</button>
+        <button class="wide copy" @click="copyForAi">Copy for AI</button>
+        <p v-if="copied" class="hint" role="status">{{ copied }}</p>
       </template>
     </div>
 
@@ -172,5 +199,12 @@ p { margin: 0 0 .6rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .row button { flex: 1 1 auto; }
 .wide { width: 100%; }
+.copy { margin-top: .5rem; }
+.hint { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+.steps { display: grid; grid-template-columns: 3.5rem 1fr 3.5rem; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.steps button { padding: 0; }
+.steps ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .6rem; margin: 0; padding: 0; list-style: none; color: var(--muted); }
+.steps .shown { color: var(--ink); }
+.steps [aria-current] { font-weight: 700; }
 button[aria-pressed='true'] { background: #ecd9c3; font-weight: 600; }
 </style>

@@ -16,6 +16,6 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - Report what changed, what was checked, and what was not.
 
 ## Current state
-Steps 1 to 4 are done (engine timing, PGN paste and board, blunder detection, guess-then-check), plus short reasons. Blunder detection uses fixed node counts, never time, so results repeat; keep it that way. Confirmed on the phone: 97.8 s for a 35-move game. Do not change `SETTINGS` without asking: it changes the counts and the baseline. Reasons must be provable from the board and the engine line (`domain/reasons.ts`). Next, only when the owner says so: step 5, Chess.com sync and storage.
+Steps 1 to 4 are done (engine timing, PGN paste and board, blunder detection, guess-then-check), plus short reasons with a fallback (`domain/fallback.ts`). Blunder detection uses fixed node counts, never time, so results repeat; keep it that way. Confirmed on the phone: 97.8 s for a 35-move game. Do not change `SETTINGS` without asking: it changes the counts and the baseline. Reasons must be provable from the board and the engine line (`domain/reasons.ts`). Next, only when the owner says so: step 5, Chess.com sync and storage.
 Check with `npm test` and `npm run build`. The engine test page is `engine-test.html`.
 Publish with `sh scripts/deploy.sh`. `MEMORY.md` and the PRD are local only; never commit them.

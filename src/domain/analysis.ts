@@ -24,6 +24,8 @@ export type Blunder = {
   bestLine: string[]
   /** Set when the opponent can force checkmate in this many moves. */
   mateIn?: number
+  /** Set when the owner could have forced checkmate in this many moves. */
+  missedMateIn?: number
 }
 
 /**
@@ -62,6 +64,7 @@ export function judgeMove(ply: number, played: string, before: Evaluation, after
     bestLine: lineOf(before),
     punishment: lineOf(after),
     mateIn: after.score.type === 'mate' && after.score.value > 0 ? after.score.value : undefined,
+    missedMateIn: before.score.type === 'mate' && before.score.value > 0 ? before.score.value : undefined,
   }
 }
 
