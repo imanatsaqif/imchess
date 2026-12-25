@@ -16,5 +16,6 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - Report what changed, what was checked, and what was not.
 
 ## Current state
-Step 1 is measured on the phone and passes (see the build log). Next: owner approves the engine setting, then step 2 (PGN paste and board).
+Steps 1 and 2 are done (engine timing, PGN paste and board). Engine setting: 0.5 s per position, then 2 s on candidate blunders. Next: step 3, blunder detection, only when the owner says so.
+Check with `npm test` and `npm run build`. The engine test page is `engine-test.html`.
 Publish with `sh scripts/deploy.sh`. `MEMORY.md` and the PRD are local only; never commit them.

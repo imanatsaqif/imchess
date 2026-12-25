@@ -69,3 +69,12 @@ Owner's game (70 plies, reference 5 s, 12 large drops by both players):
 - Limits: one game and one run per setting. Earlier PC runs showed that drops near 20 points change between runs.
 - Proposed, not yet approved: 0.5 s for every position, then a 2 s second look at the candidate blunders.
 - Next: owner approves the setting, then step 2.
+
+## 2026-12-25: step 2, PGN paste and board
+- Asked: do step 2, then stop. The engine setting from step 1 was approved: 0.5 s for every position, then a 2 s second look at candidate blunders.
+- Done: a paste screen and a board with first, previous, next, last, flip, a tappable move list and arrow keys. `domain/pgn.ts` accepts one finished standard game. It refuses empty, invalid, unfinished, move-less, multiple and non-standard games, each with its own message. The engine test moved to `engine-test.html`.
+- Dependencies added: vue, chess.js, @lichess-org/chessground, vitest (all in the tech design) and @vitejs/plugin-vue (needed to build Vue files).
+- What went wrong (including AI mistakes): the first board had its a-h letters off their columns (chessground's default style). Seen in a screenshot and fixed.
+- How it was checked, and by whom: the AI ran 19 unit tests and used the page at phone size in a desktop browser, including the owner's full game. Not yet tried by the owner on the phone.
+- Known limits: an edited result cannot be detected. A refresh loses the open game, because storage is step 5. The type check does not cover the code inside `.vue` files.
+- Next: owner tries it on the phone, then step 3.

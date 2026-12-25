@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>imChess engine test</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; background: #faf7f2; color: #2b2622; }
+  button { font: inherit; padding: .7rem 1rem; margin: 0 .4rem .5rem 0; border: 1px solid #8a5a34; border-radius: 8px; background: #fff; color: #6b4120; }
+  button.main { background: #8a5a34; color: #fff; }
+  button:disabled { opacity: .5; }
+  progress { width: 100%; }
+  pre { white-space: pre-wrap; background: #fff; border: 1px solid #e2d8cb; border-radius: 8px; padding: .8rem; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>imChess engine test</h1>
+<p>Runs Stockfish on this device for one full game. Keep this page open and the screen on. All three runs take about 2 minutes.</p>
+<p id="game"></p>
+<div id="buttons"></div>
+<progress id="bar" value="0" max="1"></progress>
+<p id="status" role="status">Ready.</p>
+<pre id="out">No results yet.</pre>
+<button id="copy" disabled>Copy results</button>
+<p><small>Stockfish.js 19.0.2 (GPL-3.0): <a href="https://github.com/nmrugg/stockfish.js">source</a>, <a href="./engine/Copying.txt">license</a>. imChess: <a href="https://github.com/imanatsaqif/imchess">source</a>.</small></p>
+<script type="module" src="/src/enginetest/main.ts"></script>
+</body>
+</html>

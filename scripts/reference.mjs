@@ -1,4 +1,4 @@
-// Builds src/reference.json: a slow run of the same engine, split over several processes.
+// Builds src/enginetest/reference.json: a slow run of the same engine, split over several processes.
 // Usage: node scripts/reference.mjs [ms per position] [processes]
 import { spawn } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline'
 const movetime = Number(process.argv[2] ?? 3000)
 const jobs = Number(process.argv[3] ?? Math.max(1, Math.floor(availableParallelism() / 2)))
 const root = join(import.meta.dirname, '..')
-const uci = readFileSync(join(root, 'src/game.ts'), 'utf8').match(/uci = '([^']+)'/)[1].split(' ')
+const uci = readFileSync(join(root, 'src/enginetest/game.ts'), 'utf8').match(/uci = '([^']+)'/)[1].split(' ')
 // Copied out because this project is "type": "module" and the engine file is CommonJS.
 const dir = mkdtempSync(join(tmpdir(), 'imchess-'))
 cpSync(join(root, 'public/engine'), dir, { recursive: true })
@@ -45,7 +45,7 @@ async function work() {
 }
 try {
   await Promise.all(Array.from({ length: jobs }, work))
-  writeFileSync(join(root, 'src/reference.json'), JSON.stringify({ movetime, scores }) + '\n')
+  writeFileSync(join(root, 'src/enginetest/reference.json'), JSON.stringify({ movetime, scores }) + '\n')
   const d = depths.toSorted((a, b) => a - b)
   console.log(`${scores.length} positions, ${jobs} processes, depth median ${d[d.length >> 1]}, lowest ${d[0]}`)
 } finally {

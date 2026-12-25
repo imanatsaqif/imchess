@@ -1,0 +1,16 @@
+:root { color-scheme: light; --bg: #faf7f2; --card: #fff; --ink: #2b2622; --muted: #6f655c; --line: #e2d8cb; --accent: #8a5a34; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+#app { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
+button { font: inherit; min-height: 48px; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); color: #6b4120; cursor: pointer; }
+button.main { background: var(--accent); color: #fff; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 3px solid #d19a66; outline-offset: 2px; }
+
+/* chessground's default coordinates sit off their squares; keep them inside, in one readable colour. */
+.board.cg-wrap coords { font-size: 11px; font-weight: 600; line-height: 1.3; opacity: 1; }
+.board.cg-wrap coords.ranks { top: 0; left: 3px; }
+.board.cg-wrap coords.files { bottom: 0; left: 0; height: auto; text-transform: none; text-align: right; }
+.board.cg-wrap coords coord { flex: 1 1 0; transform: none; color: #4a3728 !important; }
+.board.cg-wrap coords.files coord { padding-right: 3px; }
