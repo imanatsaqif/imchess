@@ -1,5 +1,4 @@
-// Placeholder: a finished public Lichess blitz game, player names removed.
-// To be replaced by one of the owner's games, with usernames removed.
-export const gameName = 'anonymous finished Lichess game (placeholder)'
-export const san = 'e4 c5 Bc4 e6 Qf3 Nc6 d3 Nf6 Nc3 Be7 Nge2 O-O O-O a6 a4 d6 Qg3 Nd4 Nxd4 cxd4 Ne2 e5 f4 Nh5 Qf3 Nxf4 Nxf4 exf4 Bxf4 Be6 Ba2 Rc8 Qe2 Qb6 Bxe6 fxe6 b3 Rc6 Rac1 Rfc8 Qg4 d5 Bh6 g6 exd5 exd5 Qf3 Bf6 Qxd5+ Kh8 Qf7 Be5 Qf8+ Rxf8 Rxf8#'.split(' ')
-export const uci = 'e2e4 c7c5 f1c4 e7e6 d1f3 b8c6 d2d3 g8f6 b1c3 f8e7 g1e2 e8g8 e1g1 a7a6 a2a4 d7d6 f3g3 c6d4 e2d4 c5d4 c3e2 e6e5 f2f4 f6h5 g3f3 h5f4 e2f4 e5f4 c1f4 c8e6 c4a2 a8c8 f3e2 d8b6 a2e6 f7e6 b2b3 c8c6 a1c1 f8c8 e2g4 d6d5 f4h6 g7g6 e4d5 e6d5 g4f3 e7f6 f3d5 g8h8 d5f7 f6e5 f7f8 c8f8 f1f8'.split(' ')
+// One of the owner's finished 10-minute games (owner is White, 0-1), usernames removed.
+export const gameName = "owner's 10-minute game (owner is White)"
+export const san = 'e4 e5 Qh5 Nc6 Bc4 g6 Qf3 f6 Ne2 d6 O-O Nd4 Qd3 Nh6 f4 Nxe2+ Qxe2 Bg4 Qe3 Qd7 Nc3 f5 Bb5 c6 Ba4 fxe4 Nxe4 Nf5 Qb3 O-O-O d3 g5 fxg5 Be7 Nf6 Bxf6 gxf6 Rhg8 f7 Rg7 h3 Be2 f8=Q Rxf8 Rf2 Nd4 Rxf8+ Kc7 Qc4 Qxh3 Rf7+ Rxf7 Qxf7+ Kb6 Bd2 Qg4 Be3 Ka5 Bxd4 exd4 b3 Qg3 Qf5+ c5 Qxh7 Bf3 Qc7+ Ka6 Bc6 Qxg2#'.split(' ')
+export const uci = 'e2e4 e7e5 d1h5 b8c6 f1c4 g7g6 h5f3 f7f6 g1e2 d7d6 e1g1 c6d4 f3d3 g8h6 f2f4 d4e2 d3e2 c8g4 e2e3 d8d7 b1c3 f6f5 c4b5 c7c6 b5a4 f5e4 c3e4 h6f5 e3b3 e8c8 d2d3 g6g5 f4g5 f8e7 e4f6 e7f6 g5f6 h8g8 f6f7 g8g7 h2h3 g4e2 f7f8q d8f8 f1f2 f5d4 f2f8 c8c7 b3c4 d7h3 f8f7 g7f7 c4f7 c7b6 c1d2 h3g4 d2e3 b6a5 e3d4 e5d4 b2b3 g4g3 f7f5 c6c5 f5h7 e2f3 h7c7 a5a6 a4c6 g3g2'.split(' ')
