@@ -349,3 +349,8 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI ran 100 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640: a capture (the owner's 23... Qxb7) and a quiet pawn move, playing the same mistake again by clicking on the badge, trying again, and showing the answer. Not tried on the phone.
 - What went wrong: the first version of the capture ghost was a faded small queen that got lost in the white knight.
 - Next: owner reviews it. Not committed or published yet.
+
+## 2026-12-27: playable lines, own moves and ghost published
+- Done: the owner asked to commit and publish. Commit c40d32c is live on GitHub Pages.
+- How it was checked, and by whom: the AI opened the published page in a desktop browser at 390 x 760 and ran a short made-up game: finding the blunder, the ghost move, the best line, and trying a move by hand. Not tried on the phone.
+- Next: owner tries it on the phone: the waiting time after trying a move, and whether the small ghost badge is readable.
