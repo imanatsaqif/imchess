@@ -329,3 +329,8 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640, on a copy of the real games: a game with 8 blunders, one with none, a pasted game without the owner's name, a full check of that short game, reviewing the rest, going back, the move line, flip, the arrow keys and cancelling a check. Not tried: a failed check and the phone.
 - What went wrong: the pink mark first removed a class the board library needs, so the board fell apart on a blunder. Found while testing and fixed. On the small phone, white text ran over the white knight; the piece is now smaller.
 - Next: owner reviews all five screens.
+
+## 2026-12-27: redesign published
+- Done: the owner approved all five screens and asked to commit and publish. Commit 5f07a0d is live on GitHub Pages.
+- How it was checked, and by whom: the AI opened the published page in a desktop browser at 390 x 760. The new version and all three fonts loaded, and a short pasted game was checked for blunders and reviewed up to the better move. Not tried on the phone, and not with games saved by the earlier published version.
+- Next: owner tries it on the phone: the speed of the piece slide, the colours in daylight, the buttons under the thumb. Then step 7, when they say so.
