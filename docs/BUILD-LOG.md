@@ -334,3 +334,18 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Done: the owner approved all five screens and asked to commit and publish. Commit 5f07a0d is live on GitHub Pages.
 - How it was checked, and by whom: the AI opened the published page in a desktop browser at 390 x 760. The new version and all three fonts loaded, and a short pasted game was checked for blunders and reviewed up to the better move. Not tried on the phone, and not with games saved by the earlier published version.
 - Next: owner tries it on the phone: the speed of the piece slide, the colours in daylight, the buttons under the thumb. Then step 7, when they say so.
+
+## 2026-12-27: play out both lines and test your own moves
+- Asked: the owner shared two AI chats about one of their blunders. ChatGPT, without an engine, invented a defender and a pin and then approved a losing recapture. Claude, with an engine, showed why it loses. The owner wanted to see how the best move plays out too, and approved building both.
+- Done: the better move step now has the same row of moves as the mistake step, so the best line can be played out. On both steps the owner can move a piece for either side; the engine plays its best answer and the screen shows the win chance. "Back to the expected moves" returns to the line. Moves the owner tries are marked grey, so lime still means best and pink still means danger. No AI is used, and `SETTINGS` did not change.
+- Decided: no AI chat. The engine answers "what if", because the check on AI text finds invented moves and pieces but not wrong ideas.
+- How it was checked, and by whom: the AI ran 100 unit tests (2 new) and the build. In a desktop browser at 360 x 640, on a copy of the owner's real blunder: both lines, 24... Bxf6 (answered by 25. Nxe4+, win chance 0%), 24. Kf2 after the best move (answered by Nxd1+, 98%), going back, and the puzzle screens. On made-up games: a promotion, a checkmate, and a failed engine followed by a retry. One screen was viewed at 390 x 760. Not tried: the phone, a stalemate, and the reduced motion setting.
+- What went wrong: the extra row first made the page up to 20 pixels too tall on the small screen. On screens shorter than 700 pixels the top bar and the board are now slightly smaller.
+- Next: owner tries it on the phone, mainly the waiting time for an answer. Not committed or published yet.
+
+## 2026-12-27: the old mistake as a ghost move
+- Asked by the owner: show the move they played on the guess screen as a "ghost".
+- Done: while guessing, the two squares of the old move are pink and a faded copy of the piece stands where it went. On a capture the ghost is a small pink badge at the corner, so the piece it took stays readable. It disappears once a guess is made or the answer is shown.
+- How it was checked, and by whom: the AI ran 100 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640: a capture (the owner's 23... Qxb7) and a quiet pawn move, playing the same mistake again by clicking on the badge, trying again, and showing the answer. Not tried on the phone.
+- What went wrong: the first version of the capture ghost was a faded small queen that got lost in the white knight.
+- Next: owner reviews it. Not committed or published yet.

@@ -45,13 +45,19 @@ button:disabled { opacity: .4; cursor: default; }
 .board piece.black.bishop { background-image: var(--black-bishop); }
 .board piece.black.knight { background-image: var(--black-knight); }
 .board piece.black.pawn { background-image: var(--black-pawn); }
+/* The move played in the game: a faded piece, or on a capture a small badge at the corner. */
+.board cg-auto-pieces piece { opacity: .55; }
+.board cg-auto-pieces piece[style*="scale(0.5)"] { opacity: 1; transform-origin: 100% 0; translate: 12% -12%; border-radius: 50%; background-color: #ff86b6; background-size: 88%; }
 .board square.last-move { background: var(--mark); }
+.board square.ghost { background: rgb(217 0 89 / .45); }
 .board square.selected { background: var(--lime); }
 .board square.check { background: var(--pink); }
 .board square.best-from { background: rgb(197 247 0 / .42); }
 .board square.best { background: var(--lime); }
 .board square.threat-from { background: rgb(217 0 89 / .45); }
 .board square.threat { background: #ff86b6; }
+.board square.plain-from { background: rgb(10 10 10 / .2); }
+.board square.plain { background: rgb(10 10 10 / .4); }
 /* A soft shade marks where a piece can go: a dot on empty squares, cut corners around a piece it can take. */
 .board square.move-dest { background: radial-gradient(circle closest-side, rgb(10 10 10 / .3) 33%, transparent 36%); }
 .board square.oc.move-dest { background: radial-gradient(circle closest-side, transparent 105%, rgb(10 10 10 / .5) 108%); }

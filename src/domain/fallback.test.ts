@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { Blunder } from './analysis'
-import { describePunishment } from './fallback'
+import { describePunishment, settleLine } from './fallback'
 import { playMove } from './moves'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const blunder = (over: Partial<Blunder>): Blunder => ({ ply: 0, before: 60, after: 20, drop: 40, punishment: [], bestLine: [], ...over })
 const describeLine = (before: string, played: string, over: Partial<Blunder>) =>
   describePunishment(before, playMove(before, played)!.fen, blunder(over))
+
+describe('settleLine', () => {
+  it('plays a best line until the captures are over', () => {
+    const before = 'r4rk1/pN3pb1/5n2/3q2N1/1P2p3/P2nP3/1B1PK3/1R1Q2R1 b - - 4 23'
+    const { moves } = settleLine(before, ['d3b2', 'b1b2', 'd5b7', 'b4b5', 'b7d5', 'd1f1', 'd5d3', 'e2e1'])
+    expect(moves.map((m) => m.san)).toEqual(['Nxb2', 'Rxb2', 'Qxb7', 'b5', 'Qd5', 'Qf1', 'Qd3+'])
+  })
+  it('keeps a line of one move', () => {
+    expect(settleLine(START, ['e2e4']).moves.map((m) => m.san)).toEqual(['e4'])
+  })
+})
 
 describe('describePunishment', () => {
   it('counts lost material only once captures have settled', () => {

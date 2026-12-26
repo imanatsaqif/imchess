@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import type { Blunder, Color } from '../domain/analysis'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { winChance, type Blunder, type Color } from '../domain/analysis'
 import type { Explanation } from '../domain/coach'
-import { describePunishment } from '../domain/fallback'
+import { describePunishment, settleLine } from '../domain/fallback'
 import { judgeGuess, type Verdict } from '../domain/guess'
 import { isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
 import type { Game } from '../domain/pgn'
@@ -15,9 +15,10 @@ import PieceArt from './PieceArt.vue'
 const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; note?: string }>()
 const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; next: []; close: [] }>()
 
-type State = 'guess' | 'promote' | 'checking' | 'wrong' | 'failed' | 'answer'
+type State = 'guess' | 'checking' | 'wrong' | 'failed' | 'answer'
 const state = ref<State>('guess')
 const guess = shallowRef<Played>()
+/** A promotion waiting for its piece. */
 const pending = shallowRef<{ from: string; to: string }>()
 const verdict = shallowRef<Verdict>()
 const solved = ref(false)
@@ -28,6 +29,12 @@ const at = ref(0)
 const view = computed(() => views[at.value])
 /** Moves of this step already played on the board. */
 const step = ref(0)
+type Step = Played & { tried?: boolean }
+/** The owner's own moves and the engine's replies, in place of the expected line. */
+const branch = shallowRef<Step[]>()
+/** The last move tried in the branch, and what the engine made of it. */
+type Trial = { state: 'checking' | 'answered' | 'over' | 'failed'; move: Played; own: boolean; reply?: Played; chance?: number }
+const trial = shallowRef<Trial>()
 
 const checker = createGuessChecker()
 let alive = true
@@ -38,11 +45,11 @@ const { ply } = props.blunder
 const played = props.game.moves[ply]
 const before = props.game.moves[ply - 1]?.fen ?? props.game.startFen
 const history = props.game.moves.slice(0, ply).map((m) => m.uci)
-const dests = legalMoves(before)
 const best = props.blunder.best ? playMove(before, props.blunder.best) : undefined
 const views: View[] = best ? ['best', 'punishment', 'why'] : ['punishment', 'why']
 const punishment = describePunishment(before, played.fen, props.blunder)
 const line = punishment.moves
+const bestLine = settleLine(before, props.blunder.bestLine).moves
 const reason = explainBlunder(before, played.uci, props.blunder)
 const opponent = props.side === 'white' ? props.game.black : props.game.white
 const percent = (n: number) => `${Math.round(n)}%`
@@ -54,19 +61,34 @@ onMounted(() => { if (best) checker.evaluate([...history, best.uci]).catch(() =>
 const art = computed(() => {
   if (state.value === 'wrong') return { key: guess.value!.uci, san: guess.value!.san }
   if (state.value !== 'answer') return { key: 'played', san: played.san }
+  if (branch.value) {
+    const { san } = trial.value!.reply ?? trial.value!.move
+    return { key: `${branch.value.length}${san}`, san }
+  }
   if (view.value === 'best') return { key: 'best', san: best!.san }
   if (view.value === 'punishment' && line.length) return { key: 'reply', san: line[0].san }
   return undefined
 })
 
+const expected = computed(() => (view.value === 'best' ? bestLine : line))
+const shownLine = computed<Step[]>(() => branch.value ?? expected.value)
+/** The ply of the first move in the line. */
+const firstPly = computed(() => (view.value === 'best' ? ply : ply + 1))
+const isOwn = (index: number) => (firstPly.value + index) % 2 === ply % 2
+
+function toneOf(index: number) {
+  if (shownLine.value[index].tried) return 'plain'
+  if (isOwn(index)) return 'best'
+  // Replies to the best move are no danger, so they are not pink.
+  return view.value === 'best' && !branch.value ? 'plain' : 'threat'
+}
+
 const board = computed(() => {
   if (state.value === 'answer') {
     const start = view.value === 'best' ? { fen: before } : played
-    const shown = (view.value === 'best' ? [best!] : line)[step.value - 1]
+    const shown = shownLine.value[step.value - 1]
     if (!shown) return 'from' in start ? { fen: start.fen, lastMove: [start.from, start.to], check: start.check } : start
-    // In the punishment, the opponent moves first and the owner's moves come in between.
-    const tone = view.value === 'best' || step.value % 2 === 0 ? ('best' as const) : ('threat' as const)
-    return { fen: shown.fen, lastMove: [shown.from, shown.to], check: shown.check, tone }
+    return { fen: shown.fen, lastMove: [shown.from, shown.to], check: shown.check, tone: toneOf(step.value - 1) } as const
   }
   if (guess.value && state.value !== 'guess') {
     return { fen: guess.value.fen, lastMove: [guess.value.from, guess.value.to], check: guess.value.check }
@@ -75,13 +97,56 @@ const board = computed(() => {
   return { fen: before, lastMove: last && [last.from, last.to], check: last?.check }
 })
 
+const dests = computed(() => {
+  if (pending.value) return undefined
+  const canTry = state.value === 'answer' && view.value !== 'why' && !(branch.value && trial.value?.state === 'checking')
+  return state.value === 'guess' || canTry ? legalMoves(board.value.fen) : undefined
+})
+
 function onMove(from: string, to: string) {
-  if (isPromotion(before, from, to)) {
-    pending.value = { from, to }
-    state.value = 'promote'
-  } else {
-    submit(from + to)
-  }
+  clearTimeout(timer)
+  if (isPromotion(board.value.fen, from, to)) pending.value = { from, to }
+  else playByHand(from + to)
+}
+
+function playByHand(uci: string) {
+  pending.value = undefined
+  if (state.value === 'answer') tryMove(uci)
+  else submit(uci)
+}
+
+/** Plays the owner's own idea, for either side, and lets the engine answer it. */
+async function tryMove(uci: string) {
+  const from = step.value
+  const move = playMove(board.value.fen, uci)
+  if (!move) return
+  const moves: Step[] = [...shownLine.value.slice(0, from), { ...move, tried: true }]
+  const follows = (other: Step[]) => moves.every((m, i) => m.uci === other[i]?.uci)
+  if (follows(expected.value)) branch.value = undefined
+  if (follows(shownLine.value)) { show(from + 1); return }
+
+  branch.value = moves
+  show(moves.length)
+  const own = isOwn(from)
+  if (!legalMoves(move.fen).size) { trial.value = { state: 'over', move, own }; return }
+  trial.value = { state: 'checking', move, own }
+  const root = view.value === 'best' ? history : [...history, played.uci]
+  const found = await checker.evaluate([...root, ...moves.map((m) => m.uci)]).catch(() => undefined)
+  if (!alive || branch.value !== moves) return
+  const reply = found?.best ? playMove(move.fen, found.best) : undefined
+  if (!found || !reply) { trial.value = { state: 'failed', move, own }; return }
+  // The score is for the side that replies.
+  const chance = winChance(found.score)
+  trial.value = { state: 'answered', move, own, reply, chance: own ? 100 - chance : chance }
+  branch.value = [...moves, reply]
+  if (step.value === moves.length) play(moves.length)
+}
+
+/** Back to the expected line, at the position where the owner left it. */
+function leaveBranch() {
+  const left = branch.value!.findIndex((m, i) => m.uci !== expected.value[i]?.uci)
+  branch.value = undefined
+  show(left)
 }
 
 async function submit(uci: string) {
@@ -128,6 +193,7 @@ function finish(success: boolean) {
 
 function goTo(index: number) {
   at.value = index
+  branch.value = undefined
   show(0)
   if (view.value === 'best' || line.length) play(0, 700)
   window.scrollTo(0, 0)
@@ -135,6 +201,7 @@ function goTo(index: number) {
 
 function show(moves: number) {
   clearTimeout(timer)
+  pending.value = undefined
   step.value = moves
 }
 
@@ -143,6 +210,15 @@ function play(move: number, wait = step.value === move ? 0 : 350) {
   show(move)
   timer = setTimeout(() => { step.value = move + 1 }, wait)
 }
+
+const lineEl = ref<HTMLElement>()
+watch([step, shownLine], async () => {
+  await nextTick()
+  // Scroll only the move line, never the page.
+  const list = lineEl.value
+  const item = list?.querySelector<HTMLElement>('[aria-current]')
+  if (list) list.scrollLeft = item ? item.offsetLeft + (item.offsetWidth - list.clientWidth) / 2 : 0
+})
 
 const nextLabel = computed(() => {
   const next = views[at.value + 1]
@@ -172,7 +248,17 @@ function goNext() {
     <div class="say">
       <PieceArt v-if="art" :key="art.key" class="piece" :class="{ standing: state === 'answer' }" :san="art.san" />
       <div aria-live="polite">
-        <template v-if="state === 'answer' && view === 'punishment'">
+        <h1 v-if="pending">Promote to:</h1>
+        <template v-else-if="branch && trial">
+          <h1 v-if="trial.state === 'checking'">Checking {{ trial.move.san }}...</h1>
+          <h1 v-else-if="trial.state === 'failed'" role="alert">{{ trial.move.san }} could not be checked.</h1>
+          <h1 v-else-if="trial.state === 'over'">{{ trial.move.san.endsWith('#') ? 'Checkmate.' : 'A draw. No moves left.' }}</h1>
+          <template v-else>
+            <h1 class="big">{{ trial.reply!.san }}</h1>
+            <p>{{ trial.own ? "Your opponent's" : 'Your' }} best answer to {{ trial.move.san }}. Your win chance is {{ percent(trial.chance!) }}.</p>
+          </template>
+        </template>
+        <template v-else-if="state === 'answer' && view === 'punishment'">
           <h1 class="big" role="img" :aria-label="`From ${percent(blunder.before)} to ${percent(blunder.after)}`">
             {{ percent(blunder.before) }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7" /></svg><span class="drop" :style="{ '--from': Math.round(blunder.before), '--to': Math.round(blunder.after) }" />
           </h1>
@@ -188,7 +274,6 @@ function goNext() {
           <h1>You played <span>{{ played.san }}</span>. Find a safer move.</h1>
           <p>You play {{ side === 'white' ? 'White' : 'Black' }}.</p>
         </template>
-        <h1 v-else-if="state === 'promote'">Promote to:</h1>
         <h1 v-else-if="state === 'checking'">Checking {{ guess?.san }}...</h1>
         <h1 v-else-if="state === 'failed'" role="alert">Your move could not be checked.</h1>
         <template v-else-if="verdict">
@@ -199,40 +284,41 @@ function goNext() {
           <h1>You played {{ guess?.san }} in the game.</h1>
           <p>Look for something else.</p>
         </template>
-        <p v-if="state === 'answer' && note && view === (best ? 'best' : 'why')">{{ note }}</p>
+        <p v-if="state === 'answer' && !branch && !pending && note && view === (best ? 'best' : 'why')">{{ note }}</p>
       </div>
-      <ol v-if="state === 'answer' && view === 'punishment' && line.length" class="line" aria-label="What follows. Tap a move to see it on the board.">
-        <li v-for="(m, i) in line" :key="i">
-          <button :aria-current="i === step - 1 ? 'step' : undefined" @click="play(i)">{{ i === 0 || (ply + 1 + i) % 2 === 0 ? moveLabel(ply + 1 + i, m.san) : m.san }}</button>
+      <p v-if="state === 'answer' && view !== 'why' && !branch && !pending && !(note && view === 'best')">Move a piece to test an idea.</p>
+      <ol v-if="state === 'answer' && view !== 'why' && shownLine.length" ref="lineEl" class="line" aria-label="What follows. Tap a move to see it on the board.">
+        <li v-for="(m, i) in shownLine" :key="i">
+          <button :aria-current="i === step - 1 ? 'step' : undefined" @click="play(i)">{{ i === 0 || (firstPly + i) % 2 === 0 ? moveLabel(firstPly + i, m.san) : m.san }}</button>
         </li>
       </ol>
     </div>
 
     <ChessBoard
       interactive :fen="board.fen" :orientation="side" :last-move="board.lastMove" :check="board.check" :tone="board.tone"
-      :dests="state === 'guess' ? dests : undefined" label="Chess board" @move="onMove"
+      :ghost="state === 'guess' ? played : undefined"
+      :dests="dests" label="Chess board" @move="onMove"
     />
 
-    <div v-if="state !== 'answer'" class="actions">
-      <template v-if="state === 'promote'">
-        <button v-for="[code, name] in [['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']]" :key="code" @click="submit(pending!.from + pending!.to + code)">{{ name }}</button>
+    <!-- Hidden, not removed, so a question to the AI keeps running. -->
+    <ExplainWhy v-if="state === 'answer'" v-show="view === 'why'" class="explain" :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
+
+    <div class="actions">
+      <template v-if="pending">
+        <button v-for="[code, name] in [['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']]" :key="code" @click="playByHand(pending.from + pending.to + code)">{{ name }}</button>
+      </template>
+      <button v-else-if="branch" class="main" @click="leaveBranch">Back to the expected moves</button>
+      <template v-else-if="state === 'answer'">
+        <button v-if="at" class="previous" aria-label="Previous step" @click="goTo(at - 1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button class="main" @click="goNext">{{ nextLabel }}</button>
       </template>
       <template v-else-if="state !== 'checking'">
         <button class="link" @click="finish(false)">Show the answer</button>
         <button v-if="state !== 'guess'" class="main" @click="retry">Try again</button>
       </template>
     </div>
-
-    <template v-else>
-      <!-- Hidden, not removed, so a question to the AI keeps running. -->
-      <ExplainWhy v-show="view === 'why'" class="explain" :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
-      <div class="actions">
-        <button v-if="at" class="previous" aria-label="Previous step" @click="goTo(at - 1)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        </button>
-        <button class="main" @click="goNext">{{ nextLabel }}</button>
-      </div>
-    </template>
   </section>
 </template>
 
@@ -285,6 +371,6 @@ h1 span { color: var(--pink-on-ink); }
 .previous svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .explain { padding: 0 1.25rem; }
 p { margin: 0 0 .6rem; }
-@media (max-height: 700px) { h1 { font-size: 1.625rem; } .big { font-size: 2.125rem; } .say { padding-bottom: .625rem; } .say p { margin-top: .125rem; font-size: 1rem; } .say h1.reason { font-size: 1.0625rem; } .piece { width: 9.5rem; } }
+@media (max-height: 700px) { .board { width: round(down, clamp(15rem, 100dvh - 18.75rem, 100%), 8px); } header { height: 2.75rem; } .actions { min-height: 4.875rem; padding-block: .5rem; } h1 { font-size: 1.625rem; } .big { font-size: 2.125rem; } .say { padding-bottom: .625rem; } .say p { margin-top: .125rem; font-size: 1rem; } .say h1.reason { font-size: 1.0625rem; } .piece { width: 9.5rem; } }
 @media (prefers-reduced-motion: reduce) { .piece, .drop::after { animation: none; } .screen { transition: none; } }
 </style>

@@ -15,23 +15,26 @@ export type Punishment = {
   facts: string[]
 }
 
-/** What follows a blunder, cut where captures have settled so the material count is fair. */
-export function describePunishment(before: string, after: string, blunder: Blunder): Punishment {
+/** Plays an engine line, cut where captures have settled. "settled" is 0 if they never do. */
+export function settleLine(fen: string, line: string[]): { moves: Played[]; settled: number } {
   const all: Played[] = []
-  let fen = after
-  for (const uci of blunder.punishment.slice(0, MAX_MOVES + 1)) {
+  for (const uci of line.slice(0, MAX_MOVES + 1)) {
     const move = playMove(fen, uci)
     if (!move) break
     all.push(move)
     fen = move.fen
   }
-  if (!all.length) return { moves: [], facts: [] }
-
   let settled = 0
   for (let n = Math.min(MAX_MOVES, all.length - 1); n >= MIN_MOVES && !settled; n--) {
     if (isQuiet(all[n - 1]) && isQuiet(all[n])) settled = n
   }
-  const moves = all.slice(0, settled || MIN_MOVES)
+  return { moves: all.slice(0, settled || MIN_MOVES), settled }
+}
+
+/** What follows a blunder, cut so the material count is fair. */
+export function describePunishment(before: string, after: string, blunder: Blunder): Punishment {
+  const { moves, settled } = settleLine(after, blunder.punishment)
+  if (!moves.length) return { moves: [], facts: [] }
 
   const reply = `Your opponent's best reply is ${moveLabel(blunder.ply + 1, moves[0].san)}`
   const kind = [moves[0].check && 'a check', isCapture(moves[0]) && 'a capture'].filter(Boolean).join(' and ')
