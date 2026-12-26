@@ -370,3 +370,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI ran 103 unit tests and the build, then opened the published page in headless desktop Edge with an empty profile. The browser reported no install problems and all 16 files were stored. With the network switched off in the browser, the app opened and found the blunder in a pasted 7-move game. Not tried on the phone.
 - What went wrong: the first offline analysis check timed out, because the test had no username and never chose a side. With a username it passed.
 - Next: owner installs it on the phone and checks the name, icon, saved games, and a full game in airplane mode. Then step 8, when they say so.
+
+## 2026-12-27: step 7 confirmed on the phone
+- Reported by the owner: installed on the Android phone with Brave. It opens full screen and works offline.
+- What went wrong: the owner did not find "Install app" and expected an APK file. The AI warned, from old forum reports, that Brave might only add a shortcut with an address bar. On this phone it opened full screen.
+- Not reported: how long a full game takes offline, how the icon looks, and an update arriving on the phone (there has been no newer release yet).
+- Next: step 8, when the owner says so.
