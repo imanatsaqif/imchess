@@ -364,3 +364,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Not checked: the phone, the real install and icon on the home screen, a full-length game offline, a real puzzle session during an update, and AI explanations with a key.
 - What went wrong: the desktop app's built-in browser could not register the service worker, so the checks moved to Edge. Chess.com refused the headless browser, which first looked like a fault in the service worker; the same call failed without it, and worked in both cases with a normal browser name.
 - Next: not committed or published yet. Owner decides, then tries it on the phone.
+
+## 2026-12-27: install and offline published
+- Done: the owner asked to commit and publish. Commit 0e1bf26 is live on GitHub Pages.
+- How it was checked, and by whom: the AI ran 103 unit tests and the build, then opened the published page in headless desktop Edge with an empty profile. The browser reported no install problems and all 16 files were stored. With the network switched off in the browser, the app opened and found the blunder in a pasted 7-move game. Not tried on the phone.
+- What went wrong: the first offline analysis check timed out, because the test had no username and never chose a side. With a username it passed.
+- Next: owner installs it on the phone and checks the name, icon, saved games, and a full game in airplane mode. Then step 8, when they say so.
