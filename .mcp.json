@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "stitch": {
+      "type": "http",
+      "url": "https://stitch.googleapis.com/mcp",
+      "headersHelper": "powershell -NoProfile -ExecutionPolicy Bypass -File F:/iim/Project/imChess/scripts/stitch-headers.ps1"
+    }
+  }
+}

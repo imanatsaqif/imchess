@@ -211,3 +211,46 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong (AI mistake): puzzle results were not saved at first, because IndexedDB cannot store Vue's deep proxies. Unit tests did not catch it; the browser test did, and the app showed its save error. Fixed and tested again.
 - Known limits: the intervals are a starting guess. There are no reminders; the owner has to open the app.
 - Next: owner tries it on the phone, then a design pass, then step 7, PWA.
+
+## 2026-12-27: Stitch connection for the design pass
+- Asked: connect Google Stitch so the AI can use it directly for the design pass.
+- Done: added `.mcp.json` with the Stitch address. It reads the key from the `STITCH_API_KEY` environment variable; the key is not in the project. The app itself is unchanged.
+- How it was checked, and by whom: the AI checked only that the file is valid JSON. The connection is untested: the owner has not set the key yet.
+- Known limits: the setup and the free price come from third-party articles, not from Google's own pages. Design prompts and any screenshots sent go to Google.
+- Next: owner creates and saves the key and restarts the Claude app, then the AI tests the connection.
+- First connection test, same day: Google accepted the saved key in a direct call, but the Stitch tools inside Claude Code were refused, because the running Claude app had not picked up the key. No designs made yet.
+- What went wrong: the owner had restarted the app, but it still did not pass the saved key on; why is not known. `.mcp.json` now gets the key from Windows through `scripts/stitch-headers.ps1`. The script was tested and finds the key; the Stitch tools have not been retried yet.
+- Second connection test, same day: it works. The AI listed the owner's Stitch projects through the Stitch tools in Claude Code, with the key supplied by `scripts/stitch-headers.ps1`. One project came back: "Scoresheet Chess Blunder Reviewer" (private). Only listing was tested; no designs were opened, made or changed.
+
+## 2026-12-27: Stitch screens, chess fixes and a bolder look
+- Asked: fix the board colours and the sample position in Stitch, and make the design more fun, vibrant and bold.
+- Done: all four Stitch screens (Home, Guess, Answer, Done) were replaced. a1 is now dark. The new sample position is `2r5/p5kp/1p2ppp1/3K4/P7/1P4PB/4R2P/8 w`: Kxe6 loses the rook to Re8+, and Bxe6 is best. Each screen has one strong colour, very large headlines and big chess pieces. The app itself is unchanged.
+- How it was checked, and by whom: the AI checked the legal moves and both answer boards with chess.js, and the position with the app's Stockfish (600,000 nodes: win chance 88% before, 15% after Kxe6). It clicked through the Guess screen by script, viewed all screens at 390 x 884 in desktop Edge, and downloaded them from Stitch again to compare. The owner has not reviewed the look yet.
+- What went wrong: Stitch refused every prompt edit on this project ("Precondition check failed"), so the AI wrote the screens itself and uploaded them. The AI's first replacement position was too weak an example (White was still winning after the blunder) and was changed.
+- Known limits: the Stitch design system page still describes the old, paler style. The day streak and Hint button are in the design but not decided for the app.
+- Next: owner reviews the screens.
+
+## 2026-12-27: Stitch screens, matching pieces and animation
+- Asked: the owner liked the bold look. They asked for the big pieces on the Answer screen to match the pieces in the moves, and for animation with anime.js.
+- Done: the Answer screen reads its big pieces from the move names (blunder, punishment, best move) and draws them in the right colour. All four Stitch screens now have motion from anime.js 5.1.0: pieces slide on the board, the win chance counts down, the blundered piece falls over, and the Home and Done screens have an entrance. With reduced motion switched on, everything shows at once. The app itself is unchanged and has no new dependency.
+- How it was checked, and by whom: the AI viewed frozen frames of the motion and several other move pairs (queen, knight, castling, pawn, playing Black) in desktop Edge. In real time all four screens finished their entrance within about 1.5 seconds without script errors, and fast tab switching ended on the right state. The legal moves, both boards and the Guess clicks were tested again. The screens were downloaded from Stitch and match the local files. The AI did not watch the motion live or open the screens inside Stitch or on a phone.
+- What went wrong: the AI first drew the queen over the "15%", let the Done badges collide while appearing, and let pieces cover the top bar and the arrow tips. All fixed before upload.
+- Known limits: the moves and positions are still one fixed sample. The animation loads from the internet (jsDelivr); without it the screens are still.
+- Next: owner reviews the motion. Using anime.js in the app needs the owner's yes.
+
+## 2026-12-27: colour palette options
+- Asked: step back and explore great colour palettes, using every useful source, not only coolors.co.
+- Done: the AI looked through palettes on Coolors, Color Hunt and Happy Hues, and at third-party listings of the Duolingo, Kahoot and Headspace colours. It fitted six palettes to the four screens: Ultraviolet & Lime, Fiesta, Cobalt & Bubblegum, Watermelon Mint, Lemon Club and Night Shift (dark). A local page switches between them and the current colours. Stitch and the app are unchanged.
+- How it was checked, and by whom: the AI calculated text contrast for 19 colour pairs in each palette; all six new ones pass. It simulated red-green colour blindness for the blunder and best-move colours, viewed all 24 screens in desktop Edge, and tested the switching by script.
+- What was found: the current blue design has small board letters just under the contrast target (3.8 against 4.5), and its red and green look similar to people with red-green colour blindness.
+- Known limits: some shades differ from the original palettes to keep text readable. Not viewed on a phone.
+- Next: owner picks a palette.
+- Follow-up, same day: the owner asked for more palettes that look professional, modern and sleek, keeping the others. Five were added to the page: Midnight & Gold, Graphite & Ember, Black & Signal, Nordic Slate and Deep Sea (dark). The AI checked text contrast (all five pass), viewed the new screens in desktop Edge and tested switching between all 12 by script. Fixed on the way: badges on the Black & Signal Done screen were invisible, green on green. Red and green are still hard to tell apart with red-green colour blindness in Midnight & Gold, Graphite & Ember and Nordic Slate. Stitch and the app are unchanged.
+
+## 2026-12-27: Black & Lime in Stitch
+- Asked: the owner was torn between the sleek and the fun palettes and wanted both.
+- Done: the AI blended them into a 13th palette, Black & Lime: black and white, lime for best moves and main actions, hot pink for blunders, and a grey board. All four Stitch screens now use it, replacing the blue version. The app itself is unchanged.
+- How it was checked, and by whom: the AI calculated text contrast (all pairs pass) and simulated red-green colour blindness (blunder and best-move colours are the easiest to tell apart of all 13 palettes). It viewed all screens and states in desktop Edge, tested the palette page by script, and downloaded the screens from Stitch again: they match the local files. Not opened inside Stitch or on a phone.
+- Known limits: the Stitch design system page still describes the old, paler style. The blue version is kept only in the AI's temporary folder.
+- Decision: the owner chose to keep Black & Lime.
+- Next: bring the design into the app, when the owner says so.
