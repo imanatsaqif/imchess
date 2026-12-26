@@ -6,7 +6,8 @@ npm run build
 touch dist/.nojekyll
 export GIT_INDEX_FILE="$(pwd)/.git/pages-index"
 rm -f "$GIT_INDEX_FILE"
-git --work-tree=dist add -A -f .
+# Exact bytes: the service worker refuses files that differ from its hashes.
+git -c core.autocrlf=false --work-tree=dist add -A -f .
 tree=$(git write-tree)
 rm -f "$GIT_INDEX_FILE"
 unset GIT_INDEX_FILE

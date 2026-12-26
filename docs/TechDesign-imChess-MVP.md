@@ -4,7 +4,7 @@
 - Vue 3, Vite, Pinia, TypeScript
 - chess.js (rules, PGN), @lichess-org/chessground (board)
 - `stockfish` npm package, **lite single-threaded** build in a Web Worker (works on static hosting without special headers)
-- IndexedDB, vite-plugin-pwa
+- IndexedDB, a small hand-written service worker (`src/sw.js`)
 - Vitest, Playwright
 - Hosting: GitHub Pages (free, HTTPS)
 

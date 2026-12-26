@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
 import { parsePgn, type Game } from './domain/pgn'
 import { dayNumber, findPuzzles, inDays, type Puzzle } from './domain/review'
+import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
@@ -145,6 +146,7 @@ onMounted(() => {
           </template>
         </template>
       </section>
+      <p v-if="updateReady" class="update" role="status">A new version is ready. <button type="button" class="link" :disabled="sync?.busy" @click="applyUpdate">Update now</button></p>
       <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length" @username="setUsername" @saved="reload">
         <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
       </SyncGames>
@@ -156,6 +158,7 @@ onMounted(() => {
 
 <style scoped>
 .storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--pink); color: #fff; }
+.update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; margin: 0 -1.25rem .5rem; padding: .25rem 1.25rem; background: var(--tint); }
 .hero { position: relative; display: flex; flex-direction: column; min-height: 27rem; margin: 0 -1.25rem .5rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
 .hero :focus-visible { outline-color: #fff; }
 .hero > :not(.knight) { position: relative; }
