@@ -77,7 +77,7 @@ async function copy() {
         <dt>Why the best move works</dt><dd>{{ saved.good }}</dd>
         <dt>Ask yourself next time</dt><dd>{{ saved.habit }}</dd>
       </dl>
-      <button v-else class="explain" @click="explain">Explain why</button>
+      <button v-else class="explain" @click="explain">Ask the AI for more</button>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-if="saved" class="hint">Written by {{ saved.model }}, an AI. It can be wrong.</p>
       <button v-if="saved || error" class="link" @click="state = 'keys'">AI keys</button>
@@ -88,17 +88,17 @@ async function copy() {
 <style scoped>
 .why { margin: .75rem 0; }
 p { margin: 0 0 .5rem; }
-dl { margin: 0 0 .5rem; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
-dt { font-weight: 600; }
+dl { margin: 0 0 .5rem; padding: 1rem; border-radius: 16px; background: var(--tint); }
+dt { font-weight: 700; }
 dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 dd:last-child { margin-bottom: 0; }
-form { padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+form { padding: 1rem; border-radius: 16px; background: var(--tint); }
 label { display: block; }
-a { color: #6b4120; }
-input { width: 100%; min-height: 48px; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+a { color: var(--ink); }
+input { width: 100%; min-height: 48px; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; }
 form button { width: 100%; margin-top: .25rem; }
 .explain { width: 100%; }
 .hint { color: var(--muted); font-size: .9rem; }
-.error { color: #a32a1c; }
+.error { color: var(--pink-text); }
 .link { padding: 0 .25rem; border: 0; background: none; text-decoration: underline; }
 </style>

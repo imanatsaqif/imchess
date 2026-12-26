@@ -7,7 +7,9 @@ import { addGames, loadGames, saveAnalysis } from './storage/games'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
 import PasteGame from './components/PasteGame.vue'
+import PieceArt from './components/PieceArt.vue'
 import PuzzleSession from './components/PuzzleSession.vue'
+import SessionEnd, { type Result } from './components/SessionEnd.vue'
 import SyncGames from './components/SyncGames.vue'
 
 const NAME_KEY = 'imchess-username'
@@ -21,6 +23,10 @@ const today = ref(dayNumber(new Date()))
 const puzzles = computed(() => findPuzzles(listed.value, username.value, today.value))
 /** The puzzles being practised, fixed at the start so solving one does not shift the rest. */
 const session = shallowRef<Puzzle[]>()
+const results = shallowRef<Result[]>()
+const dueGames = computed(() => new Set(puzzles.value.due.map((p) => p.saved.id)).size)
+const sync = ref<InstanceType<typeof SyncGames>>()
+const pasting = ref(false)
 const storageError = ref('')
 let listScroll = 0
 
@@ -71,9 +77,18 @@ function practise() {
   window.scrollTo(0, 0)
 }
 
+async function finish(done: Result[]) {
+  checkDay()
+  // The new dates decide what comes back tomorrow.
+  await reload()
+  results.value = done
+  window.scrollTo(0, 0)
+}
+
 async function close() {
   current.value = undefined
   session.value = undefined
+  results.value = undefined
   checkDay()
   await reload()
   await nextTick()
@@ -100,38 +115,61 @@ onMounted(() => {
 
 <template>
   <main>
-    <h1>imChess</h1>
     <p v-if="storageError" class="storage-error" role="alert">{{ storageError }}</p>
     <GameViewer
       v-if="current" :key="current.saved.id"
       :game="current.game" :owner="sideOf(current.saved, username)" :saved="current.saved.analysis"
       @save="keepAnalysis(current.saved, $event)" @close="close"
     />
-    <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @close="close" />
+    <SessionEnd
+      v-else-if="results" :results="results" :tomorrow="findPuzzles(listed, username, today + 1).due"
+      :next-in="puzzles.next && puzzles.next - today" @close="close"
+    />
+    <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
     <div v-show="!current && !session">
-      <section v-if="games?.some((g) => g.analysis)" class="puzzles" aria-labelledby="puzzles-title">
-        <h2 id="puzzles-title">Puzzles from your blunders</h2>
-        <button v-if="puzzles.due.length" class="main" @click="practise">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
-        <p v-else-if="puzzles.next">Done for today. The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
-        <p v-else>Review a blunder in one of your games. It comes back here as a puzzle the next day.</p>
+      <section class="hero" aria-label="Puzzles">
+        <h1>imChess</h1>
+        <template v-if="games">
+          <PieceArt san="N" class="knight" :class="{ idle: !puzzles.due.length }" />
+          <template v-if="puzzles.due.length">
+            <h2><span class="count" :data-digits="String(puzzles.due.length).length">{{ puzzles.due.length }}</span> {{ puzzles.due.length === 1 ? 'puzzle due' : 'puzzles due' }}</h2>
+            <p>From blunders in {{ dueGames }} of your games.</p>
+            <button class="main" @click="practise">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
+          </template>
+          <template v-else>
+            <h2 class="words">{{ puzzles.next ? 'Done for today' : listed.length ? 'No puzzles due' : 'Learn from your blunders' }}</h2>
+            <p v-if="puzzles.next">The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
+            <p v-else>Review a blunder in one of your games. It comes back here as a puzzle the next day.</p>
+            <button v-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
+          </template>
+        </template>
       </section>
-      <SyncGames v-if="games" :username="username" :known="knownUrls" @username="setUsername" @saved="reload" />
-      <details>
-        <summary>Paste a game instead</summary>
-        <PasteGame @open="openPasted" />
-      </details>
+      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length" @username="setUsername" @saved="reload">
+        <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
+      </SyncGames>
+      <PasteGame v-show="pasting" @open="openPasted" />
       <GameList v-if="games" :games="listed" :username="username" @open="openSaved" />
     </div>
   </main>
 </template>
 
 <style scoped>
-.storage-error { margin: 0 0 .75rem; color: #a32a1c; }
-h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
-.puzzles { margin-bottom: 1.25rem; }
-.puzzles p { margin: 0; color: var(--muted); }
-.puzzles button { width: 100%; }
-details { margin-top: .75rem; }
-summary { min-height: 44px; padding: .5rem 0; color: #6b4120; cursor: pointer; }
+.storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--pink); color: #fff; }
+.hero { position: relative; display: flex; flex-direction: column; min-height: 27rem; margin: 0 -1.25rem .5rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
+.hero :focus-visible { outline-color: #fff; }
+.hero > :not(.knight) { position: relative; }
+.hero h2 { margin: .5rem 0 0; font-size: 2.625rem; }
+.hero h2.words { max-width: 14rem; margin-top: 2.5rem; font-size: 3.25rem; }
+.hero p { text-wrap: balance; max-width: 14.5rem; margin: .75rem 0 1.25rem; font-size: 1.0625rem; }
+.hero .main { width: 100%; margin-top: auto; }
+.count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1); }
+.count[data-digits='2'] { font-size: 9rem; line-height: 1; }
+.count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }
+.knight { position: absolute; top: 3.5rem; right: -4.6rem; width: 15.6rem; rotate: 8deg; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: jump .8s ease-in; }
+.knight.idle { fill: #fff; }
+/* A knight's move: across, then down. */
+@keyframes jump { 0% { translate: 12rem -6rem; animation-timing-function: cubic-bezier(.16, 1, .3, 1); } 45% { translate: 0 -6rem; } 72% { translate: 0; animation-timing-function: ease-out; } 85% { translate: 0 -.9rem; } }
+@keyframes pop { from { transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .count, .knight { animation: none; } }
 </style>

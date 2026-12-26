@@ -24,13 +24,14 @@ const analysis = shallowRef(props.saved)
 
 const last = computed(() => props.game.moves.length)
 const current = computed(() => props.game.moves[ply.value - 1])
-const white = computed(() => `${props.game.white} (White)`)
-const black = computed(() => `${props.game.black} (Black)`)
-const summary = computed(() => [props.game.result, props.game.termination, props.game.date].filter(Boolean).join(' · '))
-const position = computed(() => (current.value ? moveLabel(ply.value - 1, current.value.san) : 'Starting position'))
-const rows = computed(() =>
-  Array.from({ length: Math.ceil(last.value / 2) }, (_, i) => ({ n: i + 1, plies: [2 * i + 1, 2 * i + 2].filter((p) => p <= last.value) })),
-)
+const title = computed(() => {
+  const { white, black } = props.game
+  return props.owner ? `vs ${props.owner === 'white' ? black : white}` : `${white} vs ${black}`
+})
+const summary = computed(() => [props.game.result, props.game.date].filter(Boolean).join(' · '))
+/** Marked in the move line, so the owner sees where the game turned. */
+const blunderPlies = computed(() => new Set(analysis.value?.blunders.map((b) => b.ply + 1)))
+const position = computed(() => (current.value ? moveLabel(ply.value - 1, current.value.san) + (blunderPlies.value.has(ply.value) ? ', blunder' : '') : 'Starting position'))
 
 const go = (to: number) => { ply.value = Math.min(last.value, Math.max(0, to)) }
 
@@ -84,10 +85,10 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 watch([ply, practice], async () => {
   await nextTick()
-  // Scroll only the move list, never the page.
+  // Scroll only the move line, never the page.
   const list = listEl.value
   const item = list?.querySelector<HTMLElement>('[aria-current]')
-  if (list) list.scrollTop = item ? item.offsetTop - list.clientHeight / 2 : 0
+  if (list) list.scrollLeft = item ? item.offsetLeft + (item.offsetWidth - list.clientWidth) / 2 : 0
 })
 </script>
 
@@ -95,54 +96,68 @@ watch([ply, practice], async () => {
   <GuessBlunder
     v-if="practice" :key="practice.blunders[practice.index].ply"
     :game="game" :side="practice.side" :blunder="practice.blunders[practice.index]"
-    :position="`Blunder ${practice.index + 1} of ${practice.blunders.length}`"
-    :has-next="practice.index + 1 < practice.blunders.length"
+    :index="practice.index" :total="practice.blunders.length"
     :explanation="analysis?.explanations?.[practice.blunders[practice.index].ply]"
     @reviewed="markReviewed" @explained="keepExplanation" @next="open(practice.index + 1)" @close="closePractice"
   />
   <!-- Hidden, not removed, so the analysis results are kept. -->
   <section v-show="!practice" aria-label="Game">
-    <p class="player">{{ flipped ? white : black }}</p>
-    <ChessBoard
-      :fen="current?.fen ?? game.startFen" :orientation="flipped ? 'black' : 'white'"
-      :last-move="current && [current.from, current.to]" :check="current?.check" :label="`Chess board, ${position}`"
-    />
-    <p class="player">{{ flipped ? black : white }}</p>
-
-    <p class="position" role="status">{{ position }}</p>
-    <div class="controls">
-      <button aria-label="First position" :disabled="ply === 0" @click="go(0)">|&lt;</button>
-      <button aria-label="Previous move" :disabled="ply === 0" @click="go(ply - 1)">&lt;</button>
-      <button aria-label="Next move" :disabled="ply === last" @click="go(ply + 1)">&gt;</button>
-      <button aria-label="Last position" :disabled="ply === last" @click="go(last)">&gt;|</button>
-      <button @click="flipped = !flipped">Flip</button>
-    </div>
+    <header>
+      <button class="back" aria-label="Back to your games" @click="$emit('close')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
+      </button>
+      <span>{{ title }}</span>
+    </header>
 
     <BlunderReport
       :game="game" :owner="owner" :saved="analysis" @side="setSide" @practice="startPractice"
       @found="(side, blunders) => keep({ side, blunders, reviewed: {} })"
-    />
-
-    <ol ref="listEl" class="moves" aria-label="Moves">
-      <li v-for="row in rows" :key="row.n">
-        <span>{{ row.n }}.</span>
-        <button v-for="p in row.plies" :key="p" :aria-current="p === ply ? 'step' : undefined" @click="go(p)">{{ game.moves[p - 1].san }}</button>
-      </li>
-    </ol>
+    >
+      <!-- The mark sits here, because a changing class on the board itself removes the board library's own. -->
+      <div class="stage" :class="{ blundered: blunderPlies.has(ply) }">
+        <ChessBoard
+          :fen="current?.fen ?? game.startFen" :orientation="flipped ? 'black' : 'white'"
+          :last-move="current && [current.from, current.to]" :check="current?.check" :label="`Chess board, ${position}`"
+        />
+      </div>
+      <p class="hidden" role="status">{{ position }}</p>
+      <ol ref="listEl" class="moves" aria-label="Moves">
+        <li v-for="(move, i) in game.moves" :key="i">
+          <span v-if="i % 2 === 0">{{ i / 2 + 1 }}.</span>
+          <button :class="{ blunder: blunderPlies.has(i + 1) }" :aria-current="i + 1 === ply ? 'step' : undefined" @click="go(i + 1)">{{ move.san }}</button>
+        </li>
+      </ol>
+      <div class="controls">
+        <button aria-label="First position" :disabled="ply === 0" @click="go(0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-7 7 7 7" /></svg></button>
+        <button aria-label="Previous move" :disabled="ply === 0" @click="go(ply - 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button aria-label="Next move" :disabled="ply === last" @click="go(ply + 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+        <button aria-label="Last position" :disabled="ply === last" @click="go(last)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l7 7-7 7" /></svg></button>
+        <button aria-label="Flip the board" @click="flipped = !flipped"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4" /></svg></button>
+      </div>
+    </BlunderReport>
     <p class="summary">{{ summary }}</p>
-    <button @click="$emit('close')">Back to your games</button>
   </section>
 </template>
 
 <style scoped>
-.player { margin: .25rem 0; overflow-wrap: anywhere; }
-.position { margin: .5rem 0; font-weight: 600; text-align: center; }
-.controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
-.controls button { padding: 0; }
-.moves { position: relative; max-height: 14rem; overflow-y: auto; margin: .75rem 0; padding: .25rem; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
-.moves li { display: grid; grid-template-columns: 2.5rem 1fr 1fr; align-items: center; }
-.moves span { color: var(--muted); text-align: right; padding-right: .5rem; }
-.moves button { min-height: 44px; border: 0; text-align: left; color: inherit; }
-.moves button[aria-current] { background: #ecd9c3; font-weight: 600; }
-.summary { color: var(--muted); }
+header { display: flex; align-items: center; gap: .25rem; height: 3.5rem; margin: 0 -1.25rem; padding: 0 1.25rem 0 .5rem; background: var(--ink); color: #fff; font-weight: 700; }
+header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header :focus-visible { outline-color: #fff; }
+.back { flex: none; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; color: inherit; }
+svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.stage { margin: 0 -1.25rem; background: var(--ink); }
+/* In steps of 8 pixels, as the board library draws it. */
+.board { width: round(down, 100%, 8px); margin: 0 auto; }
+.blundered .board { --mark: rgb(217 0 89 / .45); }
+.hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.moves { position: relative; display: flex; gap: .125rem; margin: .25rem -1.25rem; padding: 0 1.25rem; overflow-x: auto; scrollbar-width: none; list-style: none; font: 700 .9375rem 'Source Code Pro', ui-monospace, monospace; }
+.moves li { flex: none; display: flex; align-items: center; }
+.moves span { padding-left: .5rem; color: var(--muted); }
+.moves button { min-height: 44px; padding: 0 .5rem; border: 0; font: inherit; }
+.moves .blunder { color: var(--pink-text); }
+.moves button[aria-current] { background: var(--lime); }
+.moves .blunder[aria-current] { background: var(--pink); color: #fff; }
+.controls { display: grid; grid-template-columns: 1fr 1.6fr 1.6fr 1fr 1fr; gap: .5rem; }
+.controls button { display: grid; place-items: center; padding: 0; }
+.summary { margin: 1.5rem 0 0; color: var(--muted); }
 </style>

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { listGames, mergeGame, sideOf, timeLabel, toSavedGame, type SavedGame } from './library'
+import { listGames, mergeGame, reviewStatus, sideOf, timeLabel, toSavedGame, type SavedGame } from './library'
 import { parsePgn } from './pgn'
 
 const pgn = (date: string, white = 'Owner', moves = '1. e4 e5 2. Nf3') =>
@@ -39,4 +39,19 @@ it('lists newest first and hides games synced for another username', () => {
 
 it('names time controls', () => {
   expect(['600', '180+2', '30', '90', '1/86400', '-', undefined].map(timeLabel)).toEqual(['10 min', '3 min + 2 s', '30 s', '1.5 min', 'Daily', undefined, undefined])
+})
+
+it('says where a game stands', () => {
+  const status = (count: number, seen: number) => reviewStatus({
+    analysis: {
+      side: 'white',
+      blunders: Array.from({ length: count }, (_, ply) => ({ ply, before: 90, after: 50, drop: 40, punishment: [], bestLine: [] })),
+      reviewed: Object.fromEntries(Array.from({ length: seen }, (_, ply) => [ply, 'solved' as const])),
+    },
+  })
+  expect(reviewStatus({})).toEqual({ kind: 'unchecked', text: 'Not checked' })
+  expect(status(0, 0)).toEqual({ kind: 'clean', text: 'No blunders' })
+  expect(status(1, 0)).toEqual({ kind: 'open', text: '1 blunder' })
+  expect(status(5, 3)).toEqual({ kind: 'open', text: '3 of 5 reviewed' })
+  expect(status(2, 2)).toEqual({ kind: 'reviewed', text: '2 reviewed' })
 })

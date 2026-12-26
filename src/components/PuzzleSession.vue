@@ -5,12 +5,14 @@ import type { SavedAnalysis, SavedGame } from '../domain/library'
 import { parsePgn } from '../domain/pgn'
 import { dayNumber, inDays, INTERVALS, isLearned, recordPuzzle, recordReview, type Puzzle } from '../domain/review'
 import GuessBlunder from './GuessBlunder.vue'
+import type { Result } from './SessionEnd.vue'
 
 const props = defineProps<{ puzzles: Puzzle[] }>()
-const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; close: [] }>()
+const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; finish: [results: Result[]]; close: [] }>()
 
 const index = ref(0)
 const note = ref('')
+const results: Result[] = []
 /** Newest analysis by game, because one game can hold several of these puzzles.
  * Shallow, because IndexedDB cannot store Vue's deep proxies. */
 const latest = shallowReactive(new Map(props.puzzles.map((p) => [p.saved.id, p.saved.analysis!])))
@@ -28,7 +30,8 @@ function keep(analysis: SavedAnalysis) {
 }
 
 function review(solved: boolean, firstTry: boolean) {
-  const { analysis, blunder: { ply } } = current.value!
+  const { analysis, game, blunder: { ply } } = current.value!
+  results.push({ san: game.moves[ply].san, firstTry })
   const today = dayNumber(new Date())
   // The review first, so a puzzle without a schedule is not moved twice.
   const next = recordPuzzle({ ...recordReview(analysis, ply, solved, today), puzzles: analysis.puzzles }, ply, firstTry, today)
@@ -45,6 +48,7 @@ function keepExplanation(explanation: Explanation) {
 }
 
 function next() {
+  if (index.value + 1 === props.puzzles.length) { emit('finish', results); return }
   index.value++
   note.value = ''
   window.scrollTo(0, 0)
@@ -55,7 +59,7 @@ function next() {
   <GuessBlunder
     v-if="current" :key="index" puzzle
     :game="current.game" :side="current.analysis.side" :blunder="current.blunder"
-    :position="`Puzzle ${index + 1} of ${puzzles.length}`" :has-next="index + 1 < puzzles.length"
+    :index="index" :total="puzzles.length"
     :explanation="current.analysis.explanations?.[current.blunder.ply]" :note="note"
     @reviewed="review" @explained="keepExplanation" @next="next" @close="$emit('close')"
   />

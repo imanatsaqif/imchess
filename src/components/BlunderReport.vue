@@ -5,6 +5,7 @@ import { moveLabel } from '../domain/moves'
 import type { SavedAnalysis } from '../domain/library'
 import type { Game } from '../domain/pgn'
 import { analyzeGame, type Analysis } from '../services/analyzeGame'
+import PieceArt from './PieceArt.vue'
 
 const props = defineProps<{
   game: Game
@@ -24,16 +25,17 @@ let analysis: Analysis | undefined
 
 const showAll = ref(false)
 const shown = computed(() => worst(blunders.value, showAll.value ? blunders.value.length : 3))
+/** Worst first, so the review starts with the most useful one. */
+const toReview = computed(() => worst(blunders.value, blunders.value.length).filter((b) => !reviewed.value[b.ply]))
+const art = computed(() => {
+  if (state.value !== 'done') return 'Nf3'
+  return blunders.value.length ? props.game.moves[worst(blunders.value, 1)[0].ply].san : 'Q'
+})
+const percent = (n: number) => `${Math.round(n)}%`
 const status = computed(() => {
   const p = progress.value
   if (!p) return 'Loading the engine...'
   return p.stage === 'quick' ? 'Checking every move...' : 'Looking closer at likely blunders...'
-})
-const summary = computed(() => {
-  const n = blunders.value.length
-  if (!n) return 'No blunders found in this game.'
-  if (n === 1) return '1 blunder found.'
-  return n > 3 && !showAll.value ? `${n} blunders found. These are the 3 worst.` : `${n} blunders found, worst first.`
 })
 const moveName = (ply: number) => moveLabel(ply, props.game.moves[ply].san)
 
@@ -70,59 +72,90 @@ onBeforeUnmount(cancel)
 </script>
 
 <template>
-  <section class="report" aria-label="Blunders">
+  <section class="hero" aria-label="Blunders">
+    <PieceArt :key="art" class="piece" :class="state === 'done' && (blunders.length ? 'fallen' : 'clean')" :san="art" />
+
     <template v-if="state === 'running'">
-      <p role="status">{{ status }}</p>
+      <h1 role="status">{{ status }}</h1>
+      <p>Keep this page open. It takes up to 2 minutes.</p>
       <progress :value="progress?.done ?? 0" :max="progress?.total ?? 1" :aria-label="status" />
-      <p class="hint">Keep this page open. It takes up to 2 minutes.</p>
-      <button @click="cancel">Cancel</button>
+      <button class="link" @click="cancel">Cancel</button>
+    </template>
+
+    <template v-else-if="state === 'done'">
+      <h1 v-if="blunders.length" role="status"><span class="number">{{ blunders.length }}</span> {{ blunders.length === 1 ? 'blunder' : 'blunders' }}</h1>
+      <h1 v-else class="none" role="status">No blunders in this game</h1>
+      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}. {{ game.termination && `${game.termination}.` }}</p>
     </template>
 
     <template v-else>
-      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}.</p>
-      <fieldset v-else>
-        <legend>Which side did you play?</legend>
-        <label v-for="c in (['white', 'black'] as const)" :key="c">
-          <input type="radio" name="side" :value="c" :checked="side === c" @change="choose(c)">
-          {{ c === 'white' ? 'White' : 'Black' }}
-        </label>
-      </fieldset>
-
-      <div v-if="state === 'done'" role="status">
-        <p class="summary">{{ summary }}</p>
-        <p v-if="shown.length" class="hint">Tap one to find a safer move.</p>
-        <ol v-if="shown.length">
-          <li v-for="(b, i) in shown" :key="b.ply">
-            <button @click="$emit('practice', side!, shown, i)">
-              <strong>{{ moveName(b.ply) }}</strong>
-              <span v-if="reviewed[b.ply]">{{ reviewed[b.ply] === 'solved' ? 'Solved' : 'Answer seen' }}</span>
-              <span v-else>Lost {{ Math.round(b.drop) }} points</span>
-            </button>
-          </li>
-        </ol>
-        <button v-if="blunders.length > 3" class="all" @click="showAll = !showAll">{{ showAll ? 'Show only the 3 worst' : `Show all ${blunders.length} blunders` }}</button>
-      </div>
-      <template v-else>
-        <p v-if="state === 'failed'" class="error" role="alert">The analysis stopped before it finished. Please try again.</p>
-        <button class="main" :disabled="!side" @click="start">Find my blunders</button>
-      </template>
+      <h1 v-if="state === 'failed'" role="alert">The analysis stopped too early. Please try again.</h1>
+      <h1 v-else>Where did this game go wrong?</h1>
+      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}. {{ game.termination && `${game.termination}.` }}</p>
     </template>
+
+    <fieldset v-if="!owner && state !== 'running'">
+      <legend>Which side did you play?</legend>
+      <label v-for="c in (['white', 'black'] as const)" :key="c">
+        <input type="radio" name="side" :value="c" :checked="side === c" @change="choose(c)">
+        {{ c === 'white' ? 'White' : 'Black' }}
+      </label>
+    </fieldset>
+    <button v-if="state === 'idle' || state === 'failed'" class="main" :disabled="!side" @click="start">Find my blunders</button>
+    <button v-else-if="state === 'done' && toReview.length" class="main" @click="$emit('practice', side!, toReview, 0)">
+      {{ toReview.length < blunders.length ? `Review ${toReview.length} more` : toReview.length === 1 ? 'Review it' : `Review all ${toReview.length}` }}
+    </button>
+  </section>
+
+  <!-- The board. -->
+  <slot />
+
+  <section v-if="state === 'done' && blunders.length" class="list" aria-label="Blunder list">
+    <h2>{{ blunders.length > 3 && !showAll ? 'The 3 worst' : 'Worst first' }}</h2>
+    <ol>
+      <li v-for="(b, i) in shown" :key="b.ply">
+        <button @click="$emit('practice', side!, shown, i)">
+          <strong>{{ moveName(b.ply) }}</strong>
+          <span v-if="reviewed[b.ply]" class="tag" :class="{ solved: reviewed[b.ply] === 'solved' }">{{ reviewed[b.ply] === 'solved' ? 'Solved' : 'Answer seen' }}</span>
+          <span v-else class="drop" role="img" :aria-label="`Win chance from ${percent(b.before)} to ${percent(b.after)}`">{{ percent(b.before) }} → {{ percent(b.after) }}</span>
+        </button>
+      </li>
+    </ol>
+    <button v-if="blunders.length > 3" class="link" @click="showAll = !showAll">{{ showAll ? 'Show only the 3 worst' : `Show all ${blunders.length} blunders` }}</button>
   </section>
 </template>
 
 <style scoped>
-.report { margin: .75rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
-p { margin: 0 0 .5rem; }
-.summary { font-weight: 600; }
-.hint { color: var(--muted); font-size: .9rem; }
-.error { color: #a32a1c; }
-progress { width: 100%; accent-color: var(--accent); }
-fieldset { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 .5rem; padding: 0; border: 0; }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 13rem; margin: -1px -1.25rem 0; padding: .5rem 1.25rem 1.25rem; overflow: hidden; background: var(--ink); color: #fff; }
+.hero :focus-visible { outline-color: #fff; }
+.hero > :not(.piece) { position: relative; }
+h1 { max-width: 13.5rem; padding: 0; font-size: 2rem; line-height: 1.05; text-wrap: balance; }
+.hero h1:has(.number) { white-space: nowrap; }
+.number { margin-left: -.04em; color: var(--pink-on-ink); font-size: 5.5rem; line-height: .9; }
+.none { color: var(--lime); }
+.hero p { max-width: 13rem; margin: .5rem 0 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.hero .main { width: 100%; margin-top: 1rem; }
+.hero .link { align-self: flex-start; color: #fff; }
+.piece { position: absolute; top: -.75rem; right: -3rem; width: min(13rem, 44vw); rotate: 8deg; fill: #fff; stroke: var(--ink); }
+.clean { fill: var(--lime); }
+.fallen { top: 0; rotate: -68deg; fill: var(--pink); animation: topple .7s cubic-bezier(.3, 0, .2, 1); }
+@keyframes topple { from { rotate: 0deg; translate: 0 -1rem; } 70% { rotate: -74deg; } }
+progress { appearance: none; width: 100%; height: 12px; margin: 1.25rem 0 .5rem; border: 0; border-radius: 6px; overflow: hidden; background: #3a3a3a; }
+progress::-webkit-progress-bar { background: #3a3a3a; }
+progress::-webkit-progress-value { background: var(--lime); }
+progress::-moz-progress-bar { background: var(--lime); }
+fieldset { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .75rem 0 0; padding: 0; border: 0; }
 legend { padding: 0; }
-label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
-input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
-ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
-li button { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding: .4rem .75rem; }
-.all { width: 100%; margin-top: .5rem; }
-.main { width: 100%; }
+label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; }
+input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--lime); }
+.list { margin-top: 1.5rem; }
+h2 { margin: 0 0 .25rem; }
+ol { margin: 0; padding: 0; list-style: none; }
+li + li { border-top: 2px solid var(--line); }
+li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding: 0; border: 0; border-radius: 0; background: none; }
+strong, .drop { font-family: 'Source Code Pro', ui-monospace, monospace; }
+.drop { color: var(--pink-text); }
+.tag { padding: .375rem .75rem; border-radius: 99px; background: var(--tint); font-size: .875rem; }
+.solved { background: var(--lime); }
+@media (prefers-reduced-motion: reduce) { .fallen { animation: none; } }
 </style>

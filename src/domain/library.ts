@@ -73,3 +73,15 @@ export function timeLabel(timeControl?: string): string | undefined {
   const start = +base < 60 ? `${base} s` : `${+(+base / 60).toFixed(1)} min`
   return +extra ? `${start} + ${extra} s` : start
 }
+
+export type ReviewStatus = { kind: 'unchecked' | 'clean' | 'open' | 'reviewed'; text: string }
+
+/** Where a game stands: "open" means it still has blunders to review. */
+export function reviewStatus({ analysis }: Pick<SavedGame, 'analysis'>): ReviewStatus {
+  if (!analysis) return { kind: 'unchecked', text: 'Not checked' }
+  const total = analysis.blunders.length
+  const seen = Object.keys(analysis.reviewed).length
+  if (!total) return { kind: 'clean', text: 'No blunders' }
+  if (seen >= total) return { kind: 'reviewed', text: `${total} reviewed` }
+  return { kind: 'open', text: seen ? `${seen} of ${total} reviewed` : `${total} ${total === 1 ? 'blunder' : 'blunders'}` }
+}

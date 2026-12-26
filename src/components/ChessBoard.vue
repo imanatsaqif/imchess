@@ -15,14 +15,18 @@ const props = defineProps<{
   interactive?: boolean
   /** Moves the user may play now. */
   dests?: Map<string, string[]>
-  arrow?: { from: string; to: string; color: 'green' | 'red' }
+  /** Marks the last move as a best move or as the opponent's threat. */
+  tone?: 'best' | 'threat'
 }>()
 const emit = defineEmits<{ move: [from: string, to: string] }>()
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const el = ref<HTMLElement>()
 let board: Api | undefined
 
 function config() {
+  const [from, to] = (props.lastMove ?? []) as Key[]
   const turnColor: Color = props.fen.split(' ')[1] === 'b' ? 'black' : 'white'
   return {
     fen: props.fen,
@@ -30,12 +34,11 @@ function config() {
     turnColor,
     lastMove: props.lastMove as Key[] | undefined,
     check: props.check ? turnColor : false,
+    highlight: { custom: new Map(props.tone && from ? [[from, `${props.tone}-from`], [to, props.tone]] : []) },
     movable: { free: false, color: props.dests ? turnColor : undefined, dests: props.dests as Map<Key, Key[]> | undefined },
-    drawable: {
-      enabled: false,
-      visible: true,
-      autoShapes: props.arrow ? [{ orig: props.arrow.from as Key, dest: props.arrow.to as Key, brush: props.arrow.color }] : [],
-    },
+    drawable: { enabled: false, visible: false },
+    // A move being shown is slow enough to follow; a move by hand is not held up.
+    animation: { enabled: !calm, duration: props.tone ? 450 : 150 },
   }
 }
 
@@ -44,7 +47,6 @@ onMounted(() => {
     ...config(),
     viewOnly: !props.interactive,
     coordinates: true,
-    animation: { duration: 150 },
     premovable: { enabled: false },
     events: { move: (from, to) => emit('move', from, to) },
   })

@@ -254,3 +254,78 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Known limits: the Stitch design system page still describes the old, paler style. The blue version is kept only in the AI's temporary folder.
 - Decision: the owner chose to keep Black & Lime.
 - Next: bring the design into the app, when the owner says so.
+
+## 2026-12-27: Black & Lime in the app, Home screen
+- Asked: bring the Stitch look into the app one screen at a time, Home first, with puzzles due as the main action and username and paste made small. Behaviour unchanged, no Hint button or day streak, name stays imChess.
+- Done: Home has a black block with the number of puzzles due, a lime knight and one lime button. "Get new games", "Change name" and "Paste a game" are one small line below. With nothing due, the block says when the next puzzle comes and the button gets new games. In the games list, pink means blunders still to review, grey all reviewed, lime no blunders. The other screens got the new colours, fonts and grey board, but keep their layout for now.
+- Decided by the owner: the fonts (Wix Madefor Display, Instrument Sans, Source Code Pro; open licence, 54 kB together) are stored in the app, so nothing loads from the internet. The game screen gets its own redesign after the end screen. No anime.js: the motion on Home is plain CSS.
+- How it was checked, and by whom: the AI ran 98 unit tests (1 new) and the build. In a desktop browser at 390 and 360 pixels wide, with the owner's real games: 10 puzzles due, nothing due (clock moved back 2 days), first use, a badly written and an unknown username, a real sync of 238 games, a second sync, a wrong PGN, opening a game and starting the puzzles. Not tried on the phone, and the motion was not watched live.
+- Known limits: a game stays pink until all its blunders are reviewed, not only the 3 worst. The Guess and Answer screens are half old, half new until their turn.
+- Next: owner reviews Home, then Guess.
+
+## 2026-12-27: Black & Lime in the app, Guess screen
+- Asked: Guess should be almost only the board, with buttons near the thumb. Puzzles stay hard, behaviour unchanged.
+- Done: a lime block holds the opponent, the move number, the puzzle count, one headline ("You played Qxb7. Find a safer move.") and the board, now nearly as wide as the screen. One short message sits below it, and the buttons stay at the bottom. A wrong guess turns the message pink. Tapping a piece marks it lime and shows its legal moves as dots, as before in new colours. The big "Back to your games" button became an arrow at the top left. Reviewing blunders inside a game uses the same screen.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640, with the owner's real puzzles: the move played in the game, a bad move (15% against 80%), a promotion, a good second-best move, a check that failed because the engine was blocked, showing the answer, the next puzzle and going back. The puzzle results changed by testing were put back afterwards. Not tried on the phone.
+- Known limits: the Answer step keeps its old layout and its green and red arrows until its turn.
+- Next: owner reviews Guess, then Answer.
+
+## 2026-12-27: Guess screen, second design
+- Asked: the owner asked for a better design of Guess, without naming a part. The AI chose the direction.
+- Done: the lime block, the message box and the big black button are gone. The whole screen now shows the state: black while thinking, pink when a guess is wrong. The headline and messages share one place above the board, next to the blundered piece, knocked over. The board goes edge to edge, sits lower and does not move between states. "Show the answer" is a small link, so it tempts less. The message after repeating the game move is shorter: "You played Qxb7 in the game."
+- Decided: this departs from the Stitch version of Guess, which was lime. Lime now only marks the main button and the tapped piece with its legal moves.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640, with the owner's real positions: the game move, a bad move, a promotion, a failed check, showing the answer and going back. Puzzle results changed by testing were put back. Not tried on the phone, and the motion was not watched live.
+- Next: owner reviews Guess, then Answer.
+
+## 2026-12-27: chess board redesign
+- Asked: redesign every aspect of the board; the owner named the last-move squares and the move dots as ugly.
+- Done: new flat pieces that match the large pieces beside the board, drawn from one shared file and larger than before. Softer light and dark grey squares. The last move is a soft lime tint (pink on a wrong guess) instead of a black ring. Possible moves are soft grey dots; a piece that can be taken gets darkened corners. The tapped piece is lime and a king in check is pink. Coordinates now sit below the pieces instead of on top. Arrows: black on lime squares for the best move, pink for the opponent's reply. The library's own piece and colour files are no longer used.
+- Decided: the squares are now #dcdcdc and #9b9b9b, not Stitch's exact #f7f7f7 and #a3a3a3, because white pieces faded on near-white squares.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build, and viewed real positions in a desktop browser at 390 and 360 pixels wide: a tapped piece, captures, a wrong guess, best move, punishment, a checkmate and both sides. Puzzle results changed by testing were put back. Not tried on the phone.
+- What went wrong: the AI's first king had a cross that disappeared on light squares, and its first queen looked thin. Both were redrawn.
+- Next: owner reviews the board and Guess, then Answer.
+- Bug found by the owner, same day: in a wide, short window the board was taller than the space left, and the bottom bar slid over it with the pieces showing through. The AI had only checked phone sizes. The board now fits the window height and the bar no longer floats. Measured at 360 x 640, 390 x 760, 690 x 600, 651 x 682 and 1200 x 900: everything fits without overlap or scrolling. On a phone held sideways (844 x 390) the page scrolls.
+
+## 2026-12-27: Answer screen redesign
+- Asked: show one idea at a time: what the opponent does, the better move, why. Show the win chance drop big.
+- Done: Answer now has three steps in the same layout as Guess, so the board stays in place. Pink: the win chance drop, very large and counting down, with the opponent's reply and the moves that follow. Lime: the better move. White: the reason, with the AI explanation below it. One main button goes forward and a small arrow goes back. A solved puzzle starts with lime. Tapping a move in the line shows it on the board, which replaces the old back and forward buttons. The bar beside the reason is gone.
+- Decided: "Explain why" is now called "Ask the AI for more", because the step itself already shows why.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760, 360 x 640 and 690 x 600, on a copy of the real games so the owner's results stayed untouched: showing the answer, a best move, a good move that is not the best, stepping back, tapping a move, all 8 puzzles that were due to the end, blunders opened from a game, saved AI explanations and the key form. Not tried: a new AI request, the reduced motion setting and the phone.
+- What went wrong: with a good move that is not the best, the headline named one move while the arrow showed another. Both now show the best move. On the small screen the text first pushed the page a few pixels too tall.
+- Next: owner reviews Answer, then the new end screen.
+
+## 2026-12-27: black pieces without a white edge
+- Reported by the owner: the white outline of the black pieces looked bad on the light squares.
+- Done: black pieces now have a black edge, like the white pieces. Thin white lines remain only inside them, to show their details.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build, and viewed all six black pieces on light, dark, lime, pale pink and strong pink squares in a desktop browser, plus one real position at 390 x 760. Not tried on the phone.
+
+## 2026-12-27: end screen
+- Asked: a new screen after the last puzzle with how many were solved on the first try and what returns tomorrow.
+- Done: after the last puzzle, "See your result" opens the end screen. It shows the score very large, one square for each puzzle (standing piece on lime for first try, fallen piece on pink for not), and every puzzle that comes back tomorrow. If all were solved on the first try, the top turns lime and the pawn becomes a queen. Leaving a session early still goes straight to Home.
+- Decided: the list shows only the move played, not the best move as in Stitch, because that would give away tomorrow's puzzles. No streak and no accuracy label. The list uses the same schedule as Home, so it also includes puzzles that were not in this session.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640, on a copy of the real games: a full session of 9 with 1 solved on the first try and 8 returning tomorrow, and a perfect session of 1 with nothing returning tomorrow (its dates were changed in the copy). Home showed the matching text afterwards. Not tried: a session of more than 10 puzzles, the reduced motion setting and the phone.
+- Next: owner reviews the end screen, then the game screen.
+
+## 2026-12-27: thinner board arrows
+- Reported by the owner: the black arrow on the board was too thick.
+- Done: both arrows, black and pink, are now a little over half as thick (5 instead of 9).
+- How it was checked, and by whom: the AI ran 98 unit tests and the build, and viewed both arrows on one real position in a desktop browser at 390 x 760. Not tried on the phone.
+
+## 2026-12-27: the better move comes first
+- Reported by the owner: "Show the answer" opened on the blunder instead of the answer. That followed the order in the brief.
+- Decided by the owner: better move first. The order is now the same whether the puzzle was solved or not: better move, what went wrong, why. The button to the second step says "See what went wrong" instead of "See the reply".
+- How it was checked, and by whom: the AI ran 98 unit tests and the build, and went through the three steps and back on one real blunder in a desktop browser at 360 x 640. Not tried on the phone.
+
+## 2026-12-27: pieces play the move instead of arrows
+- Reported by the owner: the arrow looked bad, and the lime squares did not stand out on the lime screen.
+- Decided by the owner, from drawn options: the piece plays the move, on a black screen.
+- Done: there are no arrows on the board any more. On the better move step the piece slides to its new square; the old square is pale lime and the new one bright lime. On the next step the opponent's reply plays by itself in pink. Tapping a move in the line plays that move. The better move screen is black with a lime headline and lime piece. If the owner found the best move, it stays on the board and is not played twice. With the reduced motion setting, pieces jump without sliding.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760, on a copy of the real games, it went through one blunder: all three steps, tapping moves forward and backward, and solving it with the best move. The slide itself was only checked by its start and end. Not tried: the reduced motion setting and the phone.
+
+## 2026-12-27: game screen redesign
+- Asked: redesign the game screen too, as the fifth screen. It is not in Stitch.
+- Done: black top with the blunder count very large, or "Find my blunders" before the check, or "No blunders in this game" in lime. One lime button reviews every blunder not reviewed yet, worst first. The board goes edge to edge. All moves are in one line below it that slides sideways, with blunders in pink; the last-move squares turn pink on a blunder. Icon buttons for first, back, next, last and flip. The blunder list shows the win chance before and after, like 81% → 20%, instead of "Lost 61 points". The back button moved to the top left.
+- Removed: the two player name lines (the opponent is at the top) and the tall move list.
+- How it was checked, and by whom: the AI ran 98 unit tests and the build. In a desktop browser at 390 x 760 and 360 x 640, on a copy of the real games: a game with 8 blunders, one with none, a pasted game without the owner's name, a full check of that short game, reviewing the rest, going back, the move line, flip, the arrow keys and cancelling a check. Not tried: a failed check and the phone.
+- What went wrong: the pink mark first removed a class the board library needs, so the board fell apart on a blunder. Found while testing and fixed. On the small phone, white text ran over the white knight; the piece is now smaller.
+- Next: owner reviews all five screens.
