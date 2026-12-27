@@ -408,3 +408,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI looked at the icon at 192, 48, 24 and 16 pixels and in a round and a rounded crop, with the pawn inside Android's safe area. It ran 105 unit tests and the build, and all four files are in the offline list.
 - Not checked: the phone, and whether similar logos already exist.
 - Next: not committed or published yet. Owner decides, then looks at the icon on the phone.
+
+## 2026-12-27: new icon published
+- Done: the owner asked to commit and publish. Commit eec99a0 is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded the published page, manifest, service worker and all four icon files. They are identical to the local build.
+- Not checked: the update arriving on the phone, and when the home screen icon changes.
+- Next: owner taps "Update now" on Home and looks at the icon.
