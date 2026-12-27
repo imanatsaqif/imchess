@@ -522,3 +522,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI ran 117 unit tests (11 new) and the build. In headless desktop Edge at 360 x 640 and 390 x 760, with throwaway profiles as phone and PC and a fake GitHub, 52 checks passed: 230 games stored by the live version, the same game changed on both while the phone was offline, a review arriving while a game was open, simultaneous writes, an expired key, no repository, a public one, a read-only key, a lost download, upload and answer, a damaged and a newer file, 10,000 log entries, and the demo.
 - Not checked: a real key and saving to the real GitHub, the whole set-up on the phone, and the sync when leaving the app on Android.
 - Limit: a game without the owner's name that is checked again for the other side can return to the first side after a sync.
+
+## 2026-12-28: v1.1 step 3 published
+- Done: the owner asked to publish. Commit a1184d0, sync between phone and PC, is live on GitHub Pages. The camera test page is gone again.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and a made-up game went from one empty profile to another through a fake GitHub.
+- Not checked: the update arriving on the phone, and a real key.
+- Next: owner sets up sync on the PC, then scans the code with the phone. Then step 4, automatic checking, in a new session when the owner says so.
