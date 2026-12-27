@@ -5,6 +5,7 @@ import { parsePgn, type Game } from './domain/pgn'
 import { dayNumber, findPuzzles, inDays, type Puzzle } from './domain/review'
 import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
+import DemoGames from './components/DemoGames.vue'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
 import PasteGame from './components/PasteGame.vue'
@@ -28,6 +29,7 @@ const results = shallowRef<Result[]>()
 const dueGames = computed(() => new Set(puzzles.value.due.map((p) => p.saved.id)).size)
 const sync = ref<InstanceType<typeof SyncGames>>()
 const pasting = ref(false)
+const demo = ref(false)
 const storageError = ref('')
 let listScroll = 0
 
@@ -86,7 +88,14 @@ async function finish(done: Result[]) {
   window.scrollTo(0, 0)
 }
 
+function openDemo() {
+  listScroll = window.scrollY
+  demo.value = true
+  window.scrollTo(0, 0)
+}
+
 async function close() {
+  demo.value = false
   current.value = undefined
   session.value = undefined
   results.value = undefined
@@ -116,9 +125,10 @@ onMounted(() => {
 
 <template>
   <main>
-    <p v-if="storageError" class="storage-error" role="alert">{{ storageError }}</p>
+    <p v-if="storageError && !demo" class="storage-error" role="alert">{{ storageError }}</p>
+    <DemoGames v-if="demo" @close="close" />
     <GameViewer
-      v-if="current" :key="current.saved.id"
+      v-else-if="current" :key="current.saved.id"
       :game="current.game" :owner="sideOf(current.saved, username)" :saved="current.saved.analysis"
       @save="keepAnalysis(current.saved, $event)" @close="close"
     />
@@ -128,7 +138,7 @@ onMounted(() => {
     />
     <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
-    <div v-show="!current && !session">
+    <div v-show="!current && !session && !demo">
       <section class="hero" aria-label="Puzzles">
         <h1>imChess</h1>
         <template v-if="games">
@@ -143,6 +153,7 @@ onMounted(() => {
             <p v-if="puzzles.next">The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
             <p v-else>Review a blunder in one of your games. It comes back here as a puzzle the next day.</p>
             <button v-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
+            <button v-if="!listed.length" class="demo" @click="openDemo">Try the demo</button>
           </template>
         </template>
       </section>
@@ -152,6 +163,7 @@ onMounted(() => {
       </SyncGames>
       <PasteGame v-show="pasting" @open="openPasted" />
       <GameList v-if="games" :games="listed" :username="username" @open="openSaved" />
+      <button v-if="listed.length" type="button" class="link" @click="openDemo">Open the demo</button>
     </div>
   </main>
 </template>
@@ -166,6 +178,8 @@ onMounted(() => {
 .hero h2.words { max-width: 14rem; margin-top: 2.5rem; font-size: 3.25rem; }
 .hero p { text-wrap: balance; max-width: 14.5rem; margin: .75rem 0 1.25rem; font-size: 1.0625rem; }
 .hero .main { width: 100%; margin-top: auto; }
+.hero .demo { min-height: 60px; margin-top: auto; border-radius: 16px; font-size: 1.125rem; }
+.hero .main + .demo { margin-top: .75rem; }
 .count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1); }
 .count[data-digits='2'] { font-size: 9rem; line-height: 1; }
 .count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }

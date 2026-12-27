@@ -10,7 +10,7 @@ import BlunderReport from './BlunderReport.vue'
 import ChessBoard from './ChessBoard.vue'
 import GuessBlunder from './GuessBlunder.vue'
 
-const props = defineProps<{ game: Game; owner?: Color; saved?: SavedAnalysis }>()
+const props = defineProps<{ game: Game; owner?: Color; saved?: SavedAnalysis; /** One of the demo games: nothing is stored and no AI is offered. */ demo?: boolean }>()
 const emit = defineEmits<{ save: [analysis: SavedAnalysis]; close: [] }>()
 
 /** Number of moves played: 0 is the starting position. */
@@ -96,14 +96,14 @@ watch([ply, practice], async () => {
   <GuessBlunder
     v-if="practice" :key="practice.blunders[practice.index].ply"
     :game="game" :side="practice.side" :blunder="practice.blunders[practice.index]"
-    :index="practice.index" :total="practice.blunders.length"
+    :demo="demo" :index="practice.index" :total="practice.blunders.length"
     :explanation="analysis?.explanations?.[practice.blunders[practice.index].ply]"
     @reviewed="markReviewed" @explained="keepExplanation" @next="open(practice.index + 1)" @close="closePractice"
   />
   <!-- Hidden, not removed, so the analysis results are kept. -->
   <section v-show="!practice" aria-label="Game">
     <header>
-      <button class="back" aria-label="Back to your games" @click="$emit('close')">
+      <button class="back" :aria-label="demo ? 'Back to the demo games' : 'Back to your games'" @click="$emit('close')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
       </button>
       <span>{{ title }}</span>

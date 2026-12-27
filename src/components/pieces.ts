@@ -1,4 +1,5 @@
-/** The piece drawings, on a 45 by 45 grid. Used for the board and for the large pieces beside it. */
+/** The piece drawings, on a 45 by 45 grid. Used for the board and for the large pieces beside it.
+ * Adapted from the chess pieces by Colin M.L. Burnett (GPL), as shipped with chessground. */
 export const PIECES = {
   K: ['M20.9 13V9.6h-2.8V6.4h2.8V3.6h3.2v2.8h2.8v3.2h-2.8V13z', 'M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5', 'M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z'],
   Q: ['M9 26c8.5-1.5 21-1.5 27 0l3-11.5-7.6 6L30.6 11l-5 8.6L22.5 9.5l-3.1 10.1-5-8.6-.8 9.5-7.6-6zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1 2.5-1 2.5-1.5 1.5 0 2.5 0 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z', 'M3.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0M11.2 9a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0M19.7 8a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0M28.2 9a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0M36.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0'],

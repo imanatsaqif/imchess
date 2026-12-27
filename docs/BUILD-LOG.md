@@ -376,3 +376,16 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong: the owner did not find "Install app" and expected an APK file. The AI warned, from old forum reports, that Brave might only add a shortcut with an address bar. On this phone it opened full screen.
 - Not reported: how long a full game takes offline, how the icon looks, and an update arriving on the phone (there has been no newer release yet).
 - Next: step 8, when the owner says so.
+
+## 2026-12-27: step 8, demo mode and README
+- Asked: let a visitor without a Chess.com account try the app on a few of the owner's real games, and write the README.
+- Decided by the owner, from the AI's proposal: a 7-move loss (2 blunders), a 46-move win (6) and a 38-move loss as Black (6). The owner's username is left out too, because with it anyone could find the opponents in the owner's public games.
+- Done: "Try the demo" on Home when there are no games, "Open the demo" below the list when there are. The three games ship already checked and contain only moves, result, time control and how the game ended; players are "You" and "Opponent 1" to "Opponent 3". The demo keeps its progress in memory only and never uses the storage code, so leaving it forgets everything. It makes no puzzles and does not offer the AI explanations. No dependency was added and `SETTINGS` did not change.
+- Done: a README with four screenshots from the demo.
+- How it was checked, and by whom: the AI ran 105 unit tests (2 new) and the build. In headless desktop Edge with empty profiles on a separate port, at 360 x 640 and 390 x 760: opening the demo, a wrong guess, the answer steps, opening all three games and leaving. At 360 x 640, with two saved games, one of them the same game as in the demo: saved data and Home were identical before and after, and the saved data again after using the demo with the network switched off. At 390 x 760, a full check of the three games in the browser found the same blunders, moves and lines as the shipped ones.
+- Names: the AI searched the project files, the build and the git history of all branches for the 11 opponents in the owner's PGN files and for the owner's username. None found.
+- PRD checks for v1, all met: 2 minutes per game (97.8 s, measured on the phone earlier); demo without an account; import by paste (checked today) and by Chess.com sync (used by the owner on the phone earlier, not run today); no duplicates; a game without blunders says so; a good second-best move is accepted; no made-up reason when no rule matches; pasted PGN analyzed offline; unfinished games refused.
+- Not checked: the demo on a phone, a screen reader, and trying own moves inside the demo.
+- What went wrong: the piece drawings turned out to be adapted from Colin M.L. Burnett's set, which was credited nowhere. Now credited in the README and in `pieces.ts`. The AI's first search for names had crashed without a clear error, so it was done again with a control word.
+- Known limit: the moves are real, so someone who already knows the owner's Chess.com username could still match them.
+- Next: not committed or published yet. Owner reviews the demo and the README.

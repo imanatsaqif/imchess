@@ -12,7 +12,7 @@ import ChessBoard from './ChessBoard.vue'
 import ExplainWhy from './ExplainWhy.vue'
 import PieceArt from './PieceArt.vue'
 
-const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; note?: string }>()
+const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; demo?: boolean; note?: string }>()
 const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; next: []; close: [] }>()
 
 type State = 'guess' | 'checking' | 'wrong' | 'failed' | 'answer'
@@ -301,7 +301,7 @@ function goNext() {
     />
 
     <!-- Hidden, not removed, so a question to the AI keeps running. -->
-    <ExplainWhy v-if="state === 'answer'" v-show="view === 'why'" class="explain" :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
+    <ExplainWhy v-if="state === 'answer' && !demo" v-show="view === 'why'" class="explain" :before="before" :played="played" :blunder="blunder" :reason="reason" :saved="explanation" @explained="$emit('explained', $event)" />
 
     <div class="actions">
       <template v-if="pending">

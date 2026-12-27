@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { reviewStatus, sideOf, timeLabel, type SavedGame } from '../domain/library'
 
 const PAGE = 20
-const props = defineProps<{ games: SavedGame[]; username: string }>()
+const props = defineProps<{ games: SavedGame[]; username: string; demo?: boolean }>()
 defineEmits<{ open: [game: SavedGame] }>()
 
 const limit = ref(PAGE)
@@ -20,7 +20,7 @@ const rows = computed(() => props.games.slice(0, limit.value).map((game) => {
   return {
     game,
     title: side ? `vs ${side === 'white' ? game.black : game.white}` : `${game.white} vs ${game.black}`,
-    details: [outcome(game, side), timeLabel(game.timeControl), date || 'No date'].filter(Boolean).join(' · '),
+    details: [outcome(game, side), timeLabel(game.timeControl), date || (props.demo ? '' : 'No date')].filter(Boolean).join(' · '),
     status: reviewStatus(game),
   }
 }))
@@ -28,7 +28,7 @@ const rows = computed(() => props.games.slice(0, limit.value).map((game) => {
 
 <template>
   <section aria-labelledby="games-title">
-    <h2 id="games-title">Your games</h2>
+    <h2 id="games-title">{{ demo ? 'Demo games' : 'Your games' }}</h2>
     <p v-if="!games.length" class="empty">No games yet. Get them with your username, or paste one. They are saved only on this device.</p>
     <ul v-else>
       <li v-for="row in rows" :key="row.game.id">
