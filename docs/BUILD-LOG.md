@@ -579,3 +579,10 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760, with an empty profile and the network off, the live site checked two pasted games by itself and gave the demo game the same blunders as before.
 - Not checked: the update arriving on the owner's devices, and the phone.
 - Next: owner updates the PC, checks all games there and lets them sync to the phone. Then step 5, patterns, in a new session when the owner says so.
+
+## 2026-12-28: all games checked on the PC
+- Asked by the owner: do the check on the PC for them. The AI updated the app in the owner's browser and pressed "Check all".
+- Result: all 238 games are checked, in less than an hour. 496 blunders, about 2 per game; 494 are new. The 2 earlier reviews are still there.
+- How it was checked, and by whom: the AI counted the stored games, without printing names. The app reported a finished sync with the real GitHub repository afterwards.
+- Not checked: the results arriving on the phone.
+- Next: owner opens the app on the phone. Then step 5, patterns, in a new session.
