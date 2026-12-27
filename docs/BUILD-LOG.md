@@ -510,3 +510,15 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Done: the owner asked to publish. Commit 577a92a is live on GitHub Pages.
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. The live site opened offline in headless Edge, and the demo went from one game to the next.
 - Not checked: the phone.
+
+## 2026-12-28: v1.1 step 3, sync between phone and PC
+- Asked by the owner: sync through their own private GitHub repository. They got the plan first and asked to test every assumption before building.
+- Tested first: the QR code reads back correctly at several sizes; the rule for combining puzzles gave the right result in 2,000 random runs with three devices; the real GitHub API answers a browser as expected for a wrong key, a missing repository, a 4.9 MB file and binary files. The owner tried a temporary camera test page on the phone: Brave's built-in reader read the code in 2.1 seconds.
+- Changed by the tests: the shared file is zipped. Made-up data for 230 games was 1.2 MB unzipped and 0.1 MB zipped, and each upload sends the whole file.
+- Done: "Sync phone and PC" on Home. The key is pasted on the PC; the phone scans a code shown there, or the key is pasted. Games, reviews, puzzles, AI explanations, the move log and the username go to one file. AI keys do not. A public repository and keys that are not fine-grained are refused.
+- Decided: a sync never deletes a game, review or log entry. For a puzzle the latest practice wins; its day follows from the return date and the step, so saved games keep their shape. Saving a review now combines it with the stored result, because it used to replace everything saved for that game.
+- New dependency, approved by the owner: `uqr`, which draws the code.
+- What went wrong: in the AI's own review, every sync rewrote the whole move log. A separate AI security review found that a damaged file could harm saved reviews for good, and that scanning a stranger's code would have sent them every game. All fixed: the file is checked in detail, and the phone asks whether the GitHub account is right before anything is sent. The test's fake GitHub was also wrong twice, and one test helper was.
+- How it was checked, and by whom: the AI ran 117 unit tests (11 new) and the build. In headless desktop Edge at 360 x 640 and 390 x 760, with throwaway profiles as phone and PC and a fake GitHub, 52 checks passed: 230 games stored by the live version, the same game changed on both while the phone was offline, a review arriving while a game was open, simultaneous writes, an expired key, no repository, a public one, a read-only key, a lost download, upload and answer, a damaged and a newer file, 10,000 log entries, and the demo.
+- Not checked: a real key and saving to the real GitHub, the whole set-up on the phone, and the sync when leaving the app on Android.
+- Limit: a game without the owner's name that is checked again for the other side can return to the first side after a sync.

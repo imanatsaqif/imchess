@@ -17,6 +17,7 @@ License: Stockfish and chessground are GPL, so the project is GPL-3.0.
 - `domain/reasons`: rule-based explanations
 - `domain/coach`, `services/ai`: optional AI explanations, grounded in engine lines and board facts
 - `domain/review`: puzzle scheduling
+- `domain/sync`, `services/github`: optional sync through one zipped file in the owner's private GitHub repository
 - `storage`: games with their blunders and reviews (`imchess`); guesses and test moves in a separate database (`imchess-log`)
 
 ## Blunder detection (starting assumptions, tune on real games)
@@ -34,7 +35,7 @@ Due after 1, 3, 7, 21 days. A wrong answer resets to 1.
 
 ## Risks
 - Analysis speed and battery on the phone: unmeasured, test this first.
-- Browser storage can be cleared; backup arrives in v1.1.
+- Browser storage can be cleared; the sync file is the backup once sync is set up.
 - Chess.com data can lag, so paste PGN is required.
 
 ## Build order

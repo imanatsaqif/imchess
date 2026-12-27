@@ -15,6 +15,7 @@ import PawnLogo from './components/PawnLogo.vue'
 import PieceArt from './components/PieceArt.vue'
 import PuzzleSession from './components/PuzzleSession.vue'
 import SessionEnd, { type Result } from './components/SessionEnd.vue'
+import SyncDevices from './components/SyncDevices.vue'
 import SyncGames from './components/SyncGames.vue'
 
 const NAME_KEY = 'imchess-username'
@@ -36,6 +37,7 @@ const practisedOn = ref(0)
 const earned = computed(() => practisedOn.value === today.value && !puzzles.value.due.length)
 const dueGames = computed(() => new Set(puzzles.value.due.map((p) => p.saved.id)).size)
 const sync = ref<InstanceType<typeof SyncGames>>()
+const devices = ref<InstanceType<typeof SyncDevices>>()
 const pasting = ref(false)
 const demo = ref(false)
 const storageError = ref('')
@@ -114,6 +116,7 @@ async function finish(done: Result[]) {
   try { localStorage.setItem(PRACTISED_KEY, String(today.value)) } catch { /* Only means the queen is gone after a restart. */ }
   // The new dates decide what comes back tomorrow.
   await reload()
+  devices.value?.sync()
   results.value = done
   window.scrollTo(0, 0)
 }
@@ -132,6 +135,7 @@ async function close() {
   logError.value = ''
   checkDay()
   await reload()
+  devices.value?.sync()
   await nextTick()
   window.scrollTo(0, listScroll)
 }
@@ -139,6 +143,17 @@ async function close() {
 function setUsername(name: string) {
   username.value = name
   try { localStorage.setItem(NAME_KEY, name) } catch { /* Only means typing it again next time. */ }
+}
+
+/** Another device added something, or this device did. */
+function onSynced(name: string) {
+  if (!username.value && name) setUsername(name)
+  reload()
+}
+
+function onNewGames() {
+  reload()
+  devices.value?.sync()
 }
 
 /** The app can stay open past midnight. */
@@ -195,10 +210,11 @@ onMounted(() => {
         </template>
       </section>
       <p v-if="updateReady" class="update" role="status">A new version is ready. <button type="button" class="link" :disabled="sync?.busy" @click="applyUpdate">Update now</button></p>
-      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length" @username="setUsername" @saved="reload">
+      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length" @username="setUsername" @saved="onNewGames">
         <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
       </SyncGames>
       <PasteGame v-show="pasting" @open="openPasted" />
+      <SyncDevices v-if="games" ref="devices" :username="username" @synced="onSynced" />
       <GameList v-if="games" :games="listed" :username="username" @open="openSaved" />
       <button v-if="listed.length" type="button" class="link" @click="openDemo">Open the demo</button>
     </div>
