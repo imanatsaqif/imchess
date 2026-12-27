@@ -65,6 +65,17 @@ export function listGames(games: SavedGame[], username: string): SavedGame[] {
   return games.filter((g) => !g.url || sideOf(g, username)).sort((a, b) => time(b) - time(a))
 }
 
+/** Games whose side is known, so they can be checked without asking. */
+export const checkable = (games: SavedGame[], username: string) => listGames(games, username).filter((g) => sideOf(g, username))
+
+/** Not checked, or only for the opponent, before the username was known. Reviews of such a result are left alone. */
+export const isUnchecked = (g: SavedGame, username: string) =>
+  !g.analysis || (g.analysis.side !== sideOf(g, username) && !Object.keys(g.analysis.reviewed).length)
+
+/** The newest game not checked yet, on this device or another. */
+export const nextToCheck = (games: SavedGame[], username: string, skipped: Set<string>) =>
+  checkable(games, username).find((g) => isUnchecked(g, username) && !skipped.has(g.id))
+
 /** "600" is 10 min, "180+2" is 3 min + 2 s, "1/86400" is a daily game. */
 export function timeLabel(timeControl?: string): string | undefined {
   if (timeControl?.includes('/')) return 'Daily'

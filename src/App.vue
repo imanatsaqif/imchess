@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
+import { checkable, isUnchecked, listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
 import type { MoveMade } from './domain/log'
 import { parsePgn, type Game } from './domain/pgn'
-import { dayNumber, findPuzzles, inDays, nextToReview, type Puzzle } from './domain/review'
+import { dayNumber, findNew, findPuzzles, inDays, nextToReview, type Puzzle } from './domain/review'
+import { createAutoCheck } from './services/autoCheck'
 import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
 import { logMove } from './storage/log'
+import CheckGames from './components/CheckGames.vue'
 import DemoGames from './components/DemoGames.vue'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
@@ -29,8 +31,11 @@ const current = shallowRef<{ saved: SavedGame; game: Game; /** Opens on its firs
 const nextGame = computed(() => current.value && nextToReview(listed.value, current.value.saved.id, username.value))
 const today = ref(dayNumber(new Date()))
 const puzzles = computed(() => findPuzzles(listed.value, username.value, today.value))
+const fresh = computed(() => findNew(listed.value, username.value))
+const freshLabel = computed(() => (fresh.value.length === 1 ? 'Review 1 new blunder' : `Review ${fresh.value.length} new blunders`))
+const toCheck = computed(() => checkable(games.value ?? [], username.value))
 /** The puzzles being practised, fixed at the start so solving one does not shift the rest. */
-const session = shallowRef<Puzzle[]>()
+const session = shallowRef<{ puzzles: Puzzle[]; fresh: boolean }>()
 const results = shallowRef<Result[]>()
 /** The last day a round of puzzles was finished. */
 const practisedOn = ref(0)
@@ -44,6 +49,7 @@ const syncing = ref(false)
 const storageError = ref('')
 const logError = ref('')
 let listScroll = 0
+const { on: checking, busy: checkBusy, part: checkPart, failed: checkFailed, problem: checkProblem, ...checker } = createAutoCheck(() => username.value, reload, () => devices.value?.sync())
 
 async function reload() {
   try {
@@ -80,6 +86,7 @@ async function openPasted(pgn: string, game: Game) {
   try {
     // A game pasted again comes back with its earlier analysis.
     saved = (await addGames([saved])).stored[0]
+    checker.wake()
     storageError.value = ''
   } catch {
     storageError.value = 'This game could not be saved on this device. You can still use it now.'
@@ -105,9 +112,9 @@ async function keepMove(gameId: string, move: MoveMade) {
   }
 }
 
-function practise() {
+function practise(puzzles: Puzzle[], fresh = false) {
   listScroll = window.scrollY
-  session.value = puzzles.value.due
+  session.value = { puzzles, fresh }
   window.scrollTo(0, 0)
 }
 
@@ -150,6 +157,7 @@ async function close() {
 
 function setUsername(name: string) {
   username.value = name
+  checker.wake()
   try { localStorage.setItem(NAME_KEY, name) } catch { /* Only means typing it again next time. */ }
 }
 
@@ -157,10 +165,12 @@ function setUsername(name: string) {
 function onSynced(name: string) {
   if (!username.value && name) setUsername(name)
   reload()
+  checker.wake()
 }
 
 function onNewGames() {
   reload()
+  checker.wake()
   devices.value?.sync()
 }
 
@@ -169,7 +179,7 @@ function checkDay() {
   today.value = dayNumber(new Date())
 }
 
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', checkDay))
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', checkDay); checker.dispose() })
 onMounted(() => {
   document.addEventListener('visibilitychange', checkDay)
   try {
@@ -177,6 +187,7 @@ onMounted(() => {
     practisedOn.value = Number(localStorage.getItem(PRACTISED_KEY))
   } catch { /* Storage blocked: start empty. */ }
   reload()
+  checker.wake()
 })
 </script>
 
@@ -194,7 +205,7 @@ onMounted(() => {
       v-else-if="results" :results="results" :tomorrow="findPuzzles(listed, username, today + 1).due"
       :next-in="puzzles.next && puzzles.next - today" @close="close"
     />
-    <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @tried="keepMove" @finish="finish" @close="close" />
+    <PuzzleSession v-else-if="session" :puzzles="session.puzzles" :fresh="session.fresh" @save="keepAnalysis" @tried="keepMove" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
     <div v-show="!current && !session && !demo && !syncing">
       <section class="hero" aria-label="Puzzles">
@@ -206,19 +217,25 @@ onMounted(() => {
           <template v-if="puzzles.due.length">
             <h2><span class="count" :data-digits="String(puzzles.due.length).length">{{ puzzles.due.length }}</span> {{ puzzles.due.length === 1 ? 'puzzle due' : 'puzzles due' }}</h2>
             <p>From blunders in {{ dueGames }} of your games.</p>
-            <button class="main" @click="practise">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
+            <button class="main" @click="practise(puzzles.due)">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
+            <button v-if="fresh.length" class="second" @click="practise(fresh, true)">{{ freshLabel }}</button>
           </template>
           <template v-else>
             <h2 class="words" :class="{ stacked: listed.length }">{{ puzzles.next ? 'Done for today' : listed.length ? 'No puzzles due' : 'Learn from your blunders' }}</h2>
             <p v-if="puzzles.next">The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
-            <p v-else>Review a blunder in one of your games. It comes back here as a puzzle the next day.</p>
-            <button v-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
+            <p v-else>The blunders you miss in a review come back here as puzzles.</p>
+            <button v-if="fresh.length" class="main" @click="practise(fresh, true)">{{ freshLabel }}</button>
+            <button v-else-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
             <button v-if="!listed.length" class="demo" @click="openDemo">Try the demo</button>
           </template>
         </template>
       </section>
       <p v-if="updateReady" class="update" role="status">A new version is ready. <button type="button" class="link" :disabled="sync?.busy" @click="applyUpdate">Update now</button></p>
-      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length" @username="setUsername" @saved="onNewGames">
+      <CheckGames
+        :done="toCheck.filter((g) => !isUnchecked(g, username)).length" :total="toCheck.length" :on="checking" :busy="checkBusy" :part="checkPart"
+        :failed="checkFailed" :problem="checkProblem" @start="checker.start" @stop="checker.stop"
+      />
+      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length && !fresh.length" @username="setUsername" @saved="onNewGames">
         <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
       </SyncGames>
       <PasteGame v-show="pasting" @open="openPasted" />
@@ -252,6 +269,7 @@ onMounted(() => {
 .hero h2.stacked { max-width: 10rem; }
 .hero .main { width: 100%; margin-top: auto; }
 .hero .demo { min-height: 60px; margin-top: auto; border-radius: 16px; font-size: 1.125rem; }
+.hero .second { min-height: 52px; margin-top: .75rem; }
 .hero .main + .demo { margin-top: .75rem; }
 .count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; }
 .count[data-digits='2'] { font-size: 9rem; line-height: 1; }

@@ -31,7 +31,10 @@ License: Stockfish and chessground are GPL, so the project is GPL-3.0.
 Allows mate, leaves a piece undefended, allows a fork, misses a free piece. Otherwise no reason.
 
 ## Puzzle schedule
-Due after 1, 3, 7, 21 days. A wrong answer resets to 1.
+Due after 1, 3, 7, 21 days. A wrong answer resets to 1. Only blunders missed at the first try become puzzles; one solved at once is stored as learned.
+
+## Automatic checking
+`services/autoCheck` runs the same single-game check over all stored games, newest first, one tab at a time, and saves after each game. A stopped game starts again from its first move, because a half-finished engine search could give other results.
 
 ## Risks
 - Analysis speed and battery on the phone: unmeasured, test this first.

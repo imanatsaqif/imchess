@@ -12,11 +12,19 @@ export type Puzzle = { saved: SavedGame; blunder: Blunder }
 /** A game's blunders not reviewed yet, worst first. */
 export const toReview = ({ blunders, reviewed }: SavedAnalysis) => worst(blunders, blunders.length).filter((b) => !reviewed[b.ply])
 
+/** False for the opponent's blunders, checked before the username was known. */
+const isOwn = (g: SavedGame, username: string) => (sideOf(g, username) ?? g.analysis?.side) === g.analysis?.side
+
+/** Every blunder not reviewed yet, over all games, worst first. */
+export const findNew = (games: SavedGame[], username: string): Puzzle[] =>
+  games.flatMap((saved) => (saved.analysis && isOwn(saved, username) ? toReview(saved.analysis).map((blunder) => ({ saved, blunder })) : []))
+    .sort((a, b) => b.blunder.drop - a.blunder.drop)
+
 /** The next checked game in the list with something to review, starting again at the top after the last one. */
 export function nextToReview(games: SavedGame[], id: string, username: string): SavedGame | undefined {
   const at = games.findIndex((g) => g.id === id)
   return [...games.slice(at + 1), ...games.slice(0, Math.max(at, 0))].find((g) =>
-    g.analysis && (sideOf(g, username) ?? g.analysis.side) === g.analysis.side && toReview(g.analysis).length)
+    g.analysis && isOwn(g, username) && toReview(g.analysis).length)
 }
 
 /** Counts calendar days on the owner's clock, so a puzzle is due from midnight, not after 24 hours. */
@@ -33,14 +41,15 @@ export function reschedule(schedule: Schedule | undefined, firstTry: boolean, to
 
 export const isLearned = (schedule: Schedule) => schedule.step >= INTERVALS.length
 
-/** Notes a review. The 3 worst blunders of a game become puzzles the first time. */
-export function recordReview(analysis: SavedAnalysis, ply: number, solved: boolean, today: number): SavedAnalysis {
-  const { reviewed, puzzles, blunders } = analysis
-  const isPuzzle = !puzzles?.[ply] && worst(blunders).some((b) => b.ply === ply)
+const LEARNED = (today: number): Schedule => ({ step: INTERVALS.length, due: today })
+
+/** Notes a review. A blunder solved on the first try is learned at once; a missed one, now or earlier, becomes a puzzle. */
+export function recordReview(analysis: SavedAnalysis, ply: number, solved: boolean, firstTry: boolean, today: number): SavedAnalysis {
+  const { reviewed, puzzles } = analysis
   return {
     ...analysis,
     reviewed: solved || !reviewed[ply] ? { ...reviewed, [ply]: solved ? 'solved' : 'shown' } : reviewed,
-    ...(isPuzzle && { puzzles: { ...puzzles, [ply]: FIRST(today) } }),
+    ...(!puzzles?.[ply] && { puzzles: { ...puzzles, [ply]: firstTry && !reviewed[ply] ? LEARNED(today) : FIRST(today) } }),
   }
 }
 
@@ -54,13 +63,13 @@ export function findPuzzles(games: SavedGame[], username: string, today: number)
   let next: number | undefined
   for (const saved of games) {
     const { analysis } = saved
-    // Skips the opponent's blunders, checked before the username was known.
-    if (!analysis || (sideOf(saved, username) ?? analysis.side) !== analysis.side) continue
-    for (const blunder of worst(analysis.blunders)) {
+    if (!analysis || !isOwn(saved, username)) continue
+    const old = worst(analysis.blunders)
+    for (const blunder of analysis.blunders) {
       if (!analysis.reviewed[blunder.ply]) continue
-      // Reviewed before puzzles existed: due now.
-      const schedule = analysis.puzzles?.[blunder.ply] ?? { step: 0, due: today }
-      if (isLearned(schedule)) continue
+      // Without a schedule it was reviewed by an older version, which made puzzles of the 3 worst only.
+      const schedule = analysis.puzzles?.[blunder.ply] ?? (old.includes(blunder) ? { step: 0, due: today } : undefined)
+      if (!schedule || isLearned(schedule)) continue
       if (schedule.due <= today) due.push({ saved, blunder, day: schedule.due })
       else next = Math.min(next ?? Infinity, schedule.due)
     }

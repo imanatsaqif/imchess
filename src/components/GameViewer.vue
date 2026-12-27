@@ -60,9 +60,9 @@ function startPractice(first: Blunder) {
 }
 if (props.review && analysis.value) startPractice(toReview(analysis.value)[0])
 
-function markReviewed(solved: boolean) {
+function markReviewed(solved: boolean, firstTry: boolean) {
   const p = practice.value!
-  keep(recordReview(analysis.value!, p.blunders[p.index].ply, solved, dayNumber(new Date())))
+  keep(recordReview(analysis.value!, p.blunders[p.index].ply, solved, firstTry, dayNumber(new Date())))
 }
 
 function keepExplanation(explanation: Explanation) {

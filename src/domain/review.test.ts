@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Blunder } from './analysis'
 import type { SavedAnalysis, SavedGame } from './library'
-import { dayNumber, findPuzzles, isLearned, nextToReview, recordPuzzle, recordReview, reschedule, type Schedule } from './review'
+import { dayNumber, findNew, findPuzzles, isLearned, nextToReview, recordPuzzle, recordReview, reschedule, type Schedule } from './review'
 
 const TODAY = 1000
 const b = (ply: number, drop: number): Blunder => ({ ply, before: 90, after: 90 - drop, drop, punishment: [], bestLine: [] })
@@ -10,7 +10,7 @@ const game = (a?: SavedAnalysis, over: Partial<SavedGame> = {}): SavedGame => ({
 const plies = (games: SavedGame[], today = TODAY) => findPuzzles(games, 'owner', today).due.map((p) => p.blunder.ply)
 
 it('returns after 1, 3, 7 and 21 days, then is learned', () => {
-  let s: Schedule = recordReview(analysis(), 4, true, 0).puzzles![4]
+  let s: Schedule = recordReview(analysis(), 4, true, false, 0).puzzles![4]
   const days = [s.due]
   while (!isLearned(s)) {
     s = reschedule(s, true, s.due)
@@ -23,18 +23,37 @@ it('starts again at 1 day after a miss', () => {
   expect(reschedule({ step: 3, due: TODAY }, false, TODAY)).toEqual({ step: 0, due: TODAY + 1 })
 })
 
-it('makes puzzles of the 3 worst blunders only, once reviewed', () => {
+it('makes a puzzle of every missed blunder, also beyond the 3 worst', () => {
   let a = analysis()
   expect(findPuzzles([game(a), game()], 'owner', TODAY)).toEqual({ due: [], next: undefined })
-  for (const ply of [2, 4, 6, 8]) a = recordReview(a, ply, false, TODAY)
+  for (const ply of [2, 4, 6, 8]) a = recordReview(a, ply, false, false, TODAY)
   expect(a.reviewed).toEqual({ 2: 'shown', 4: 'shown', 6: 'shown', 8: 'shown' })
   expect(findPuzzles([game(a)], 'owner', TODAY)).toEqual({ due: [], next: TODAY + 1 })
-  expect(plies([game(a)], TODAY + 1)).toEqual([4, 8, 2])
+  expect(plies([game(a)], TODAY + 1)).toEqual([4, 8, 2, 6])
 })
 
 it('keeps the schedule when the same blunder is reviewed again in its game', () => {
   const a = analysis({ reviewed: { 4: 'solved' }, puzzles: { 4: { step: 2, due: TODAY + 5 } } })
-  expect(recordReview(a, 4, false, TODAY)).toEqual(a)
+  expect(recordReview(a, 4, false, false, TODAY)).toEqual(a)
+})
+
+it('does not bring back a blunder solved on the first try', () => {
+  const a = recordReview(analysis(), 4, true, true, TODAY)
+  expect(a.reviewed).toEqual({ 4: 'solved' })
+  expect(findPuzzles([game(a)], 'owner', TODAY + 50)).toEqual({ due: [], next: undefined })
+})
+
+it('makes a puzzle of a blunder missed by an older version, even if it is solved now', () => {
+  expect(recordReview(analysis({ reviewed: { 4: 'shown' } }), 4, true, true, TODAY).puzzles).toEqual({ 4: { step: 0, due: TODAY + 1 } })
+})
+
+it('leaves out old reviews beyond the 3 worst, which never had a schedule', () => {
+  expect(plies([game(analysis({ reviewed: { 6: 'shown', 8: 'shown' } }))])).toEqual([8])
+})
+
+it('lists every new blunder over all games, worst first, without the opponent\'s', () => {
+  const games = [game(analysis({ reviewed: { 4: 'shown' } }), { id: 'a' }), game(analysis({ blunders: [b(10, 55)] }), { id: 'b' }), game(analysis({ side: 'black' }), { id: 'c' }), game(undefined, { id: 'd' })]
+  expect(findNew(games, 'owner').map((p) => [p.saved.id, p.blunder.ply])).toEqual([['b', 10], ['a', 8], ['a', 2], ['a', 6]])
 })
 
 it('puts the longest overdue first and leaves out learned ones', () => {

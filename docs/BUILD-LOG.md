@@ -560,3 +560,16 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and a made-up game went from one empty profile to another through a fake GitHub.
 - Not checked: the update arriving on the owner's devices, and the new screens there.
 - Next: step 4, automatic checking, in a new session when the owner says so.
+
+## 2026-12-28: v1.1 step 4, automatic checking
+- Asked by the owner: check the games by itself, so the PC can do the backlog and the phone gets the results through sync. They got measurements and a plan first, and changed the plan: no daily limit but every blunder, no limit of 30 games, and checking goes on while they practise.
+- Measured first, on the owner's PC in real Edge windows: 21 to 23 seconds for the 38 and 46-move demo games in a normal window, mostly 22 to 40 when hidden or minimised. A minimised window kept its speed for more than 8 minutes. The blunders were the same each time; only the last decimal digit of some percentages differs between browser versions.
+- Done: a line on Home to check all games, with progress, stop and continue. Newest first, saved after each game. Each device has its own switch, off at first; once on, it goes on when the app opens and includes new games. One tab works at a time. It syncs after 10 games and at the end.
+- Done: one queue with every new blunder of all games, worst first.
+- Changed rule, agreed by the owner: a blunder solved on the first try does not come back. Every missed one becomes a puzzle; before, the 3 worst of each game did, solved or not.
+- Decided: categories, with the owner's patterns first in the queue, are step 5, because only 2 games were checked and there was nothing to sort yet.
+- What went wrong: the AI's own review found that a second tab never noticed the work was done. A separate AI review found five more problems, among them games checked for the opponent before the username was known, which were never checked again, and no way to turn checking off after a failure. All fixed. Three browser tests failed once when too many ran at the same time; they passed with less load.
+- How it was checked, and by whom: the AI ran 128 unit tests (11 new) and the build. In headless desktop Edge at 360 x 640 and 390 x 760, with throwaway profiles, 50 checks passed: games stored by the live version, stop, continue, reload and closing halfway, the same blunders as a single check, practising during checking (a guess was judged in 2.4 and 3.5 seconds), two devices checking the same 23 games with a fake GitHub (3 uploads), two tabs, full storage, a broken engine, and the demo. The security review found nothing.
+- Not checked: the phone (speed while practising, heat, battery), a hidden window for hours, a PC going to sleep, and real GitHub.
+- Limit: a game stopped halfway starts again from its first move. A game open on the screen does not show a result that arrives in the background until it is opened again.
+- Next: not committed or published yet. Owner decides.

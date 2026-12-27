@@ -19,7 +19,8 @@ I play on Chess.com and blunder in every phase of the game. I built imChess for 
 3. Shows the position before each blunder and asks for a safer move. A good move passes even if it is not the engine's first choice.
 4. Plays out the better move and the opponent's reply. You can move pieces to test your own ideas, and the engine answers.
 5. Gives a short reason when a rule can prove one from the board and the engine's line. Otherwise it shows only plain facts.
-6. Brings the 3 worst blunders of each game back as puzzles after 1, 3, 7 and 21 days.
+6. Checks all your games by itself, newest first, while the app is open, and puts every blunder in one list, worst first.
+7. Brings the blunders you miss back as puzzles after 1, 3, 7 and 21 days.
 
 It installs as an app and works offline after the first visit, except for getting games from Chess.com and the optional AI explanations. There is no server of my own, no account and no tracking. Games and progress stay in your browser, unless you turn on sync.
 

@@ -14,7 +14,7 @@ import ExplainWhy from './ExplainWhy.vue'
 import HoldButton from './HoldButton.vue'
 import PieceArt from './PieceArt.vue'
 
-const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; demo?: boolean; note?: string; hasNextGame?: boolean }>()
+const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; /** Part of a round, but seen for the first time. */ fresh?: boolean; demo?: boolean; note?: string; hasNextGame?: boolean }>()
 const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; tried: [move: MoveMade]; next: []; nextGame: []; close: [] }>()
 
 type State = 'guess' | 'checking' | 'wrong' | 'failed' | 'answer'
@@ -237,7 +237,8 @@ watch([step, shownLine], async () => {
 
 const nextLabel = computed(() => {
   if (view.value === 'best') return 'See what went wrong'
-  if (props.index + 1 < props.total) return props.puzzle ? 'Next puzzle' : 'Next blunder'
+  if (props.index + 1 < props.total) return props.puzzle && !props.fresh ? 'Next puzzle' : 'Next blunder'
+  if (props.fresh) return 'Back to your games'
   if (props.puzzle) return 'See your result'
   return props.hasNextGame ? 'Next game' : 'Back to the game'
 })
@@ -258,7 +259,7 @@ function goNext() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
       </button>
       <span class="game">vs {{ opponent }} · Move {{ Math.floor(ply / 2) + 1 }}</span>
-      <span class="count" role="img" :aria-label="`${puzzle ? 'Puzzle' : 'Blunder'} ${index + 1} of ${total}`">{{ index + 1 }}/{{ total }}</span>
+      <span class="count" role="img" :aria-label="`${puzzle && !fresh ? 'Puzzle' : 'Blunder'} ${index + 1} of ${total}`">{{ index + 1 }}/{{ total }}</span>
     </header>
 
     <!-- Everything the app says, in one place, so the board never moves. -->

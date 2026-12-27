@@ -11,8 +11,8 @@ const game = (analysis?: SavedAnalysis, over: Partial<SavedGame> = {}): SavedGam
 const ai = (bad: string) => ({ bad, good: 'g', habit: 'h', model: 'm' })
 
 it('keeps the reviews, puzzles and explanations of both devices', () => {
-  const phone = { ...recordReview(checked, 4, true, 10), explanations: { 4: ai('phone') } }
-  const pc = { ...recordReview(recordReview(checked, 4, false, 10), 8, false, 10), explanations: { 8: ai('pc') } }
+  const phone = { ...recordReview(checked, 4, true, false, 10), explanations: { 4: ai('phone') } }
+  const pc = { ...recordReview(recordReview(checked, 4, false, false, 10), 8, false, false, 10), explanations: { 8: ai('pc') } }
   const both = mergeAnalysis(phone, pc)
   expect(both).toEqual(mergeAnalysis(pc, phone))
   expect(both).toEqual({
@@ -44,7 +44,7 @@ it('ends the same on three devices, whatever happened and in whatever order they
       const ply = [2, 4, 6, 8][random(4)]
       const a = devices[i]
       if (random(4) === 0) devices[i] = mergeAnalysis(a, devices[random(3)])
-      else if (!a.reviewed[ply]) { devices[i] = recordReview(a, ply, !!random(2), day); reviews.add(String(ply)); if (devices[i].puzzles?.[ply]) last[ply] = day }
+      else if (!a.reviewed[ply]) { devices[i] = recordReview(a, ply, !!random(2), false, day); reviews.add(String(ply)); if (devices[i].puzzles?.[ply]) last[ply] = day }
       else if (a.puzzles?.[ply] && a.puzzles[ply].step < 4 && a.puzzles[ply].due <= day) { devices[i] = recordPuzzle(a, ply, !!random(3), day); last[ply] = day }
     }
     const [a, b, c] = devices
@@ -62,7 +62,7 @@ it('ends the same on three devices, whatever happened and in whatever order they
 
 it('combines a pasted copy with the one from Chess.com, and a checked one with an unchecked one', () => {
   const synced = game(undefined, { url: 'https://www.chess.com/game/1', pgn: 'moves and clocks' })
-  const pasted = game(recordReview(checked, 4, true, 10))
+  const pasted = game(recordReview(checked, 4, true, false, 10))
   expect(mergeCopies(pasted, synced, '')).toEqual({ ...synced, analysis: pasted.analysis })
   expect(mergeCopies(synced, pasted, '')).toEqual({ ...synced, analysis: pasted.analysis })
 })

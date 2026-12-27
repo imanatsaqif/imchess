@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { listGames, mergeGame, reviewStatus, sideOf, timeLabel, toSavedGame, type SavedGame } from './library'
+import { listGames, nextToCheck, mergeGame, reviewStatus, sideOf, timeLabel, toSavedGame, type SavedGame } from './library'
 import { parsePgn } from './pgn'
 
 const pgn = (date: string, white = 'Owner', moves = '1. e4 e5 2. Nf3') =>
@@ -54,4 +54,20 @@ it('says where a game stands', () => {
   expect(status(1, 0)).toEqual({ kind: 'open', text: '1 blunder' })
   expect(status(5, 3)).toEqual({ kind: 'open', text: '3 of 5 reviewed' })
   expect(status(2, 2)).toEqual({ kind: 'reviewed', text: '2 reviewed' })
+})
+
+it('picks the newest unchecked game whose side is known', () => {
+  const old = save(pgn('2026.12.01'))
+  const recent = save(pgn('2026.12.20', 'Owner', '1. d4 d5'))
+  const others = save(pgn('2026.12.24', 'Someone', '1. c4 c5'))
+  const checked = { ...save(pgn('2026.12.25', 'Owner', '1. e4 c5')), analysis: { side: 'white' as const, blunders: [], reviewed: {} } }
+  const games = [old, checked, others, recent]
+  expect(nextToCheck(games, 'owner', new Set())).toBe(recent)
+  expect(nextToCheck(games, 'owner', new Set([recent.id]))).toBe(old)
+  expect(nextToCheck([others, checked], 'owner', new Set())).toBeUndefined()
+  expect(nextToCheck(games, '', new Set())).toBeUndefined()
+  // Checked for the opponent, before the username was known.
+  const opponent = { ...checked, analysis: { ...checked.analysis, side: 'black' as const } }
+  expect(nextToCheck([opponent], 'owner', new Set())).toBe(opponent)
+  expect(nextToCheck([{ ...opponent, analysis: { ...opponent.analysis, reviewed: { 1: 'shown' as const } } }], 'owner', new Set())).toBeUndefined()
 })

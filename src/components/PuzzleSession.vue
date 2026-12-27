@@ -8,7 +8,7 @@ import { dayNumber, inDays, INTERVALS, isLearned, recordPuzzle, recordReview, ty
 import GuessBlunder from './GuessBlunder.vue'
 import type { Result } from './SessionEnd.vue'
 
-const props = defineProps<{ puzzles: Puzzle[] }>()
+const props = defineProps<{ puzzles: Puzzle[]; /** Blunders seen for the first time, not puzzles that came back. */ fresh?: boolean }>()
 const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; tried: [gameId: string, move: MoveMade]; finish: [results: Result[]]; close: [] }>()
 
 const index = ref(0)
@@ -34,8 +34,13 @@ function review(solved: boolean, firstTry: boolean) {
   const { analysis, game, blunder: { ply } } = current.value!
   results.push({ san: game.moves[ply].san, firstTry })
   const today = dayNumber(new Date())
+  if (props.fresh) {
+    keep(recordReview(analysis, ply, solved, firstTry, today))
+    note.value = firstTry ? 'Solved on the first try, so it does not come back.' : 'It comes back tomorrow as a puzzle.'
+    return
+  }
   // The review first, so a puzzle without a schedule is not moved twice.
-  const next = recordPuzzle({ ...recordReview(analysis, ply, solved, today), puzzles: analysis.puzzles }, ply, firstTry, today)
+  const next = recordPuzzle({ ...recordReview(analysis, ply, solved, firstTry, today), puzzles: analysis.puzzles }, ply, firstTry, today)
   keep(next)
   const schedule = next.puzzles![ply]
   if (isLearned(schedule)) note.value = 'Solved again after 3 weeks. This puzzle is done.'
@@ -49,7 +54,7 @@ function keepExplanation(explanation: Explanation) {
 }
 
 function next() {
-  if (index.value + 1 === props.puzzles.length) { emit('finish', results); return }
+  if (index.value + 1 === props.puzzles.length) { if (props.fresh) emit('close'); else emit('finish', results); return }
   index.value++
   note.value = ''
   window.scrollTo(0, 0)
@@ -58,7 +63,7 @@ function next() {
 
 <template>
   <GuessBlunder
-    v-if="current" :key="index" puzzle
+    v-if="current" :key="index" puzzle :fresh="fresh"
     :game="current.game" :side="current.analysis.side" :blunder="current.blunder"
     :index="index" :total="puzzles.length"
     :explanation="current.analysis.explanations?.[current.blunder.ply]" :note="note"
