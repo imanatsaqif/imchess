@@ -528,3 +528,29 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and a made-up game went from one empty profile to another through a fake GitHub.
 - Not checked: the update arriving on the phone, and a real key.
 - Next: owner sets up sync on the PC, then scans the code with the phone. Then step 4, automatic checking, in a new session when the owner says so.
+
+## 2026-12-28: v1.1 step 3 set up on both devices
+- Asked by the owner: do the set-up for them, because it was a lot of work.
+- Done: the AI created the private repository `imchess-data` and filled in GitHub's key form in the owner's browser. The owner created and pasted the key; the AI did not see it. The owner scanned the code with the phone.
+- How it was checked, and by whom: the owner saw "Synced" on the phone. The AI counted, without printing names: 238 games, 2 checked games, 2 reviews and 2 puzzles, the same in the shared file and on the PC. The repository is private and the file holds no key. The real file is 0.15 MB.
+- Not checked: reviews made on both devices with the real key, and entries in the move log (none exist yet).
+- Learned: the set-up is too many steps to do by hand. It is needed once per device.
+- Next: step 4, automatic checking, in a new session when the owner says so.
+
+## 2026-12-28: sync moved to the bottom, new sync screens and README
+- Asked by the owner: move sync to the bottom and update the README, with a preview of several designs first. From three designs they chose a mix of B (own full screens) and C (all steps on one page).
+- Done: Home has a small "Sync (optional)" link below the games, which later shows the time of the last sync. It opens a screen with numbered steps; finished ones turn lime. The code and the camera get the whole screen. Pasting the key starts the check. If sync stops, Home says so in pink above the games.
+- README: why there is no server, how sync works, a corrected sentence about where games are kept, credit for `uqr`, and four new screenshots.
+- What went wrong: the AI's first version said "This PC is ready" for a key that could not write, and a phone could not scan a new key after the old one expired. A separate AI review found seven problems, among them: a key still being checked could turn sync back on after "Stop syncing", a read-only key replaced a working one, and two ways to reach a screen without any step. All fixed. The first new screenshots were taken in the middle of an animation and were retaken.
+- How it was checked, and by whom: the AI ran 117 unit tests and the build. In headless desktop Edge, with throwaway profiles and a fake GitHub, 73 checks passed: the earlier ones adapted to the new screens, plus new ones for the problems above. It looked at the screens at 360 x 640, 390 x 760 and 1280 x 800.
+- Not checked: the new screens on the phone, a real camera and a real key with them, and a screen reader.
+- Known limit: step 1 turns lime when GitHub is opened, even if the repository was not created. The next step then says it cannot be found.
+- Next: publish when the owner says so. Then step 4, automatic checking, in a new session.
+
+## 2026-12-28: sync between any devices
+- Asked by the owner: do not speak of a phone and a PC, but of two devices. The AI agreed: the sync never needed a phone and a PC, only the screens did, and two laptops would have got stuck.
+- Done: setup first asks "This is my first device" or "I already sync on another device". The other device scans the code, or makes a second key for the same repository if it cannot scan. The README says the same.
+- Decided: a second key instead of copying the first, so a key is never sent by chat or email, and a lost device can be cut off by deleting its key.
+- Each key gets the date and time in its name, because the AI believes GitHub refuses two keys with the same name. That was not tested.
+- How it was checked, and by whom: the AI ran 117 unit tests and the build, and 80 checks passed in headless desktop Edge with a fake GitHub. It looked at the screens at 360 x 640, 390 x 760 and 1280 x 800.
+- Not checked: a real phone, a real camera and a real second key with these screens.

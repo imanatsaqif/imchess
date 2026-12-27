@@ -21,15 +21,27 @@ I play on Chess.com and blunder in every phase of the game. I built imChess for 
 5. Gives a short reason when a rule can prove one from the board and the engine's line. Otherwise it shows only plain facts.
 6. Brings the 3 worst blunders of each game back as puzzles after 1, 3, 7 and 21 days.
 
-It installs as an app and works offline after the first visit, except for getting games from Chess.com and the optional AI explanations. There is no server, account or tracking. Games and progress stay in your browser.
+It installs as an app and works offline after the first visit, except for getting games from Chess.com and the optional AI explanations. There is no server of my own, no account and no tracking. Games and progress stay in your browser, unless you turn on sync.
 
 The AI explanations are off until you add your own Gemini or OpenRouter key. Only the position and moves are sent. The demo does not use them.
 
 The demo has three of my real 10-minute games. Opponent names, ratings, dates and links are removed.
 
+## Why there is no server
+
+The engine runs on your own device, so nothing has to be sent anywhere to find a blunder. A server would mean accounts, costs and other people's data, and it would not reduce a single blunder.
+
+I still needed my games on two devices, with a backup. So sync is optional and uses one file in your own private GitHub repository:
+
+- You can review on any of your devices, also offline. Everything is combined, and nothing is deleted.
+- The key you make on GitHub reaches that one repository only. Another device scans a code to get it, or uses its own key.
+- A public repository is refused, because games contain real names.
+
+You need a GitHub account for it. Everything else works without one.
+
 ## Built with AI
 
-I direct, decide and test; an AI (Claude Code) writes the code. The [build log](docs/BUILD-LOG.md) records each step: what I asked for, what went wrong, including the AI's mistakes, how it was checked and by whom, and what was not checked. The [technical design](docs/TechDesign-imChess-MVP.md) has the main choices.
+I direct, decide and test; an AI (Claude Code) writes the code. The [build log](docs/BUILD-LOG.md) records each step: what I asked for, what went wrong, including the AI's mistakes, how it was checked and by whom, and what was not checked. For example, before sync went live, a separate AI security review found that scanning a stranger's code would have sent them every game. The app now asks whether the account is yours first. The [technical design](docs/TechDesign-imChess-MVP.md) has the main choices.
 
 ## Run and test
 
@@ -43,7 +55,7 @@ npm run build    # type check and build into dist/
 npm run preview  # serve the build, including offline support
 ```
 
-Built with Vue 3, TypeScript and Vite. The chess logic in `src/domain/` has no UI or browser code and is unit tested.
+Built with Vue 3, TypeScript and Vite. The chess logic and the rules for combining two devices are in `src/domain/`, which has no UI or browser code and is unit tested.
 
 ## License and credits
 
@@ -53,6 +65,7 @@ imChess is licensed under [GPL-3.0](LICENSE).
 - [chessground](https://github.com/lichess-org/chessground) by Lichess (GPL-3.0): the board
 - Chess pieces adapted from the set by Colin M.L. Burnett (GPL), as shipped with chessground
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause): the rules of chess
+- [uqr](https://github.com/unjs/uqr) (MIT): draws the code for sync
 - Win chance formula: published by Lichess
 - Fonts: Instrument Sans, Wix Madefor Display and Source Code Pro (SIL Open Font License, texts in `src/fonts/`)
 

@@ -40,6 +40,7 @@ const sync = ref<InstanceType<typeof SyncGames>>()
 const devices = ref<InstanceType<typeof SyncDevices>>()
 const pasting = ref(false)
 const demo = ref(false)
+const syncing = ref(false)
 const storageError = ref('')
 const logError = ref('')
 let listScroll = 0
@@ -127,8 +128,15 @@ function openDemo() {
   window.scrollTo(0, 0)
 }
 
+function openSync() {
+  listScroll = window.scrollY
+  syncing.value = true
+  window.scrollTo(0, 0)
+}
+
 async function close() {
   demo.value = false
+  syncing.value = false
   current.value = undefined
   session.value = undefined
   results.value = undefined
@@ -188,7 +196,7 @@ onMounted(() => {
     />
     <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @tried="keepMove" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
-    <div v-show="!current && !session && !demo">
+    <div v-show="!current && !session && !demo && !syncing">
       <section class="hero" aria-label="Puzzles">
         <h1 class="logo" aria-label="imChess"><PawnLogo />mChess</h1>
         <template v-if="games">
@@ -214,16 +222,24 @@ onMounted(() => {
         <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
       </SyncGames>
       <PasteGame v-show="pasting" @open="openPasted" />
-      <SyncDevices v-if="games" ref="devices" :username="username" @synced="onSynced" />
+      <p v-if="devices?.stopped" class="stopped" role="alert"><strong>Sync stopped.</strong> {{ devices.stopped }} <button type="button" class="link" @click="openSync">Fix sync</button></p>
       <GameList v-if="games" :games="listed" :username="username" @open="openSaved" />
-      <button v-if="listed.length" type="button" class="link" @click="openDemo">Open the demo</button>
+      <div class="extras">
+        <button v-if="listed.length" type="button" class="link" @click="openDemo">Open the demo</button>
+        <button v-if="devices?.label" type="button" class="link sync" @click="openSync">{{ devices.label }}</button>
+      </div>
     </div>
+    <SyncDevices v-if="games" ref="devices" :username="username" :open="syncing" @synced="onSynced" @close="close" />
   </main>
 </template>
 
 <style scoped>
 .storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--pink); color: #fff; }
 .update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; margin: 0 -1.25rem .5rem; padding: .25rem 1.25rem; background: var(--tint); }
+.stopped { margin: 1rem -1.25rem 0; padding: .75rem 1.25rem .25rem; background: var(--pink); color: #fff; }
+.stopped .link { display: block; color: inherit; }
+.extras { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .75rem; margin-top: .75rem; font-size: .875rem; }
+.sync { font-variant-numeric: tabular-nums; }
 .hero { position: relative; display: flex; flex-direction: column; min-height: 27rem; margin: 0 -1.25rem .5rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
 .hero :focus-visible { outline-color: #fff; }
 .hero > :not(.walker, .queen) { position: relative; }

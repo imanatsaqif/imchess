@@ -31,26 +31,20 @@ onMounted(async () => {
     if (closed) return
     stop()
     error.value = (e as Error).name === 'NotAllowedError'
-      ? 'The camera is blocked for this app. Allow it in the browser\'s site settings, or paste the key.'
-      : 'The camera could not read a code here. Paste the key instead.'
+      ? 'The camera is blocked for this app. Allow it in the browser\'s site settings, or use a new key instead.'
+      : 'The camera could not read a code here. You can use a new key instead.'
   }
 })
 </script>
 
 <template>
-  <div>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <template v-else>
-      <video ref="video" playsinline muted aria-label="Camera"></video>
-      <p>Point the camera at the code on the other device.</p>
-    </template>
-    <button type="button" @click="$emit('close')">Close the camera</button>
-  </div>
+  <p v-if="error" role="alert">{{ error }}</p>
+  <div v-else class="camera"><video ref="video" playsinline muted aria-label="Camera"></video></div>
 </template>
 
 <style scoped>
-video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: var(--ink); }
-p { margin: .75rem 0; }
-.error { color: var(--pink-text); }
-button { width: 100%; }
+.camera { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 16px; background: #333; }
+.camera::after { content: ''; position: absolute; inset: 16%; border: 4px solid var(--lime); border-radius: 16px; }
+video { display: block; width: 100%; height: 100%; object-fit: cover; }
+p { margin: 0; font-size: 1.0625rem; }
 </style>
