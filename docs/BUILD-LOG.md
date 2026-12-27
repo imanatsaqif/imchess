@@ -473,3 +473,10 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI measured and looked at the pieces on Home, the demo, game, guess, best move, what went wrong and results at 360, 390 and 412 pixels wide in headless Edge. The other pieces run off the edge on purpose and were left alone. A full puzzle round, 106 unit tests and the build pass.
 - Not checked: the phone.
 - Next: not committed or published yet.
+
+## 2026-12-27: aligned pawn and queen published
+- Done: the owner asked to publish. Commit 9e7e038 is live on GitHub Pages.
+- Decided by the AI: built from a clean copy of the commit, because the unfinished move log of step 2 was in the project folder. `scripts/deploy.sh` publishes whatever is in the folder, committed or not.
+- What went wrong: the first push from that copy was refused, because it did not have this project's GitHub account settings. Pushing from the project folder worked.
+- How it was checked, and by whom: 106 unit tests and the build passed in the clean copy. The AI downloaded all 18 published files; they are identical to that build. The live site opened offline in headless Edge.
+- Not checked: the phone.
