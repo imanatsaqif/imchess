@@ -497,3 +497,11 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. On the live site in headless Edge at 390 x 760, with an empty profile, one made-up game and the network off, a wrong guess was saved and still there after a reload.
 - Not checked: the update arriving on the phone.
 - Next: owner taps "Update now" on Home. Then step 3, sync between phone and PC, in a new session when the owner says so.
+
+## 2026-12-28: pawn and queen in line with the text on Home
+- Asked by the owner: the pieces should be level with the hero text. The pawn felt too high, and so did the queen.
+- Done: one rule. A piece is as tall as the text beside it and stands on the same line as the letters: the number when puzzles are due, otherwise the first three lines of the heading. The right edge stays level with the button. "Done for today" is now three lines, which leaves room for the whole queen.
+- Trade-off: with 10 or more puzzles due the number is smaller, so the pawn is too. The queen is now as tall as the pawn, but wider.
+- How it was checked, and by whom: the AI measured the text lines and the pieces in headless Edge at 360, 390 and 412 pixels wide; they match within 1 pixel. The walk, the promotion, a full puzzle round, reduced motion, the unit tests and the build pass.
+- Not checked: the phone, and 100 or more puzzles due.
+- Next: not committed or published yet.

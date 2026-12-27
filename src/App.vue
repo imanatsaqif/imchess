@@ -178,7 +178,7 @@ onMounted(() => {
         <h1 class="logo" aria-label="imChess"><PawnLogo />mChess</h1>
         <template v-if="games">
           <!-- The pawn stops one step short, and becomes a queen on a day its puzzles were all done. -->
-          <div class="walker" :class="earned ? 'promoted' : puzzles.due.length || puzzles.next ? 'walking' : 'waiting'"><PawnLogo class="pawn" /></div>
+          <div class="walker" :class="earned ? 'promoted' : puzzles.due.length || puzzles.next ? 'walking' : 'waiting'" :data-digits="puzzles.due.length ? String(puzzles.due.length).length : undefined"><PawnLogo class="pawn" /></div>
           <PieceArt v-if="earned" san="Q" class="queen" />
           <template v-if="puzzles.due.length">
             <h2><span class="count" :data-digits="String(puzzles.due.length).length">{{ puzzles.due.length }}</span> {{ puzzles.due.length === 1 ? 'puzzle due' : 'puzzles due' }}</h2>
@@ -186,7 +186,7 @@ onMounted(() => {
             <button class="main" @click="practise">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
           </template>
           <template v-else>
-            <h2 class="words">{{ puzzles.next ? 'Done for today' : listed.length ? 'No puzzles due' : 'Learn from your blunders' }}</h2>
+            <h2 class="words" :class="{ stacked: listed.length }">{{ puzzles.next ? 'Done for today' : listed.length ? 'No puzzles due' : 'Learn from your blunders' }}</h2>
             <p v-if="puzzles.next">The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
             <p v-else>Review a blunder in one of your games. It comes back here as a puzzle the next day.</p>
             <button v-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
@@ -216,34 +216,41 @@ onMounted(() => {
 .hero h2 { margin: .5rem 0 0; font-size: 2.625rem; }
 .hero h2.words { max-width: 14rem; margin-top: 2.5rem; font-size: 3.25rem; }
 .hero p { text-wrap: balance; max-width: 14.5rem; margin: .75rem 0 1.25rem; font-size: 1.0625rem; }
+/* One word on each line leaves the right side to the piece. */
+.hero h2.stacked { max-width: 10rem; }
 .hero .main { width: 100%; margin-top: auto; }
 .hero .demo { min-height: 60px; margin-top: auto; border-radius: 16px; font-size: 1.125rem; }
 .hero .main + .demo { margin-top: .75rem; }
 .count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; }
 .count[data-digits='2'] { font-size: 9rem; line-height: 1; }
 .count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }
-/* Standing still, the pawn and the queen end on the same right edge as the button.
+/* The piece is as tall as the text beside it (--h) and stands on the same line (--base): the first three
+   lines of the heading, or the number of puzzles. Its right edge is level with the button.
    Everything shrinks towards one point near the top, so a smaller pawn is also further away. */
-.walker { position: absolute; top: 3.5rem; right: -2.2rem; width: 14rem; height: 16.5rem; transform-origin: 50% 1.5rem; fill: var(--lime); pointer-events: none; }
+.walker { --h: 8.875rem; --base: 15.75rem; position: absolute; top: calc(var(--base) - 1.068 * var(--h)); right: calc(1.25rem - .283 * var(--h)); height: calc(var(--h) / .57); aspect-ratio: 3 / 4; transform-origin: 50% 9%; scale: .57; fill: var(--lime); pointer-events: none; }
+.walker[data-digits='1'] { --h: 9.3125rem; --base: 14.875rem; }
+.walker[data-digits='2'] { --h: 6.4375rem; --base: 12.3125rem; }
+.walker[data-digits='3'] { --h: 4.3125rem; --base: 10.3125rem; }
 .pawn { position: absolute; left: 50%; height: 100%; translate: -50%; transform-origin: 50% 100%; }
-.waiting { scale: .57; fill: #fff; }
-.walking { scale: .57; animation: walk 2.5s both; }
+.waiting { fill: #fff; }
+.walking { animation: walk 2.5s both; }
 .walking .pawn { animation: land .3s .8s, land .3s 1.65s, land .3s 2.5s; }
-.promoted { scale: .6; animation: walk 2.5s both, last-step .55s 2.85s forwards; }
+.promoted { animation: walk 2.5s both, last-step .55s 2.85s; }
 .promoted .pawn { opacity: 0; animation: stay 3.75s, land .3s .8s, land .3s 1.65s, land .3s 2.5s, crouch .35s 3.4s forwards; }
-.queen { --w: clamp(12rem, 100vw - 10.5rem, 17rem); position: absolute; top: calc(20.6rem - .87 * var(--w)); right: calc(1.25rem - .07 * var(--w)); width: var(--w); transform-origin: 50% 87%; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
+/* As tall as the pawn, and on the same line. */
+.queen { position: absolute; top: 5.52rem; right: .43rem; width: 11.75rem; transform-origin: 50% 87%; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
 /* Three hops: .3 to .8, 1.15 to 1.65 and 2 to 2.5 seconds. */
 @keyframes walk {
   0% { scale: .16; opacity: 0; } 12% { scale: .16; opacity: 1; translate: 0; animation-timing-function: ease-out; }
-  22% { scale: .21; translate: 0 -1.75rem; animation-timing-function: ease-in; } 32%, 46% { scale: .26; translate: 0; animation-timing-function: ease-out; }
-  56% { scale: .33; translate: 0 -2.4rem; animation-timing-function: ease-in; } 66%, 80% { scale: .4; translate: 0; animation-timing-function: ease-out; }
-  90% { scale: .485; translate: 0 -3rem; animation-timing-function: ease-in; } 100% { scale: .57; translate: 0; }
+  22% { scale: .21; translate: 0 -10.6%; animation-timing-function: ease-in; } 32%, 46% { scale: .26; translate: 0; animation-timing-function: ease-out; }
+  56% { scale: .33; translate: 0 -14.5%; animation-timing-function: ease-in; } 66%, 80% { scale: .4; translate: 0; animation-timing-function: ease-out; }
+  90% { scale: .485; translate: 0 -18%; animation-timing-function: ease-in; } 100% { scale: .57; translate: 0; }
 }
-@keyframes last-step { 0% { scale: .57; translate: 0; animation-timing-function: ease-out; } 50% { scale: .585; translate: 0 -3.2rem; animation-timing-function: ease-in; } 100% { scale: .6; translate: 0; } }
+@keyframes last-step { 0%, 100% { translate: 0; animation-timing-function: ease-out; } 50% { translate: 0 -18%; animation-timing-function: ease-in; } }
 @keyframes land { 35% { transform: scale(1.12, .86); } }
 @keyframes crouch { 100% { transform: scale(1.2, .78); } }
 @keyframes stay { from, to { opacity: 1; } }
 /* She starts where the pawn stood. */
-@keyframes crown { 0% { opacity: 0; transform: translate(calc(43% - 3.55rem), -6.6rem) scale(.7); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
+@keyframes crown { 0% { opacity: 0; transform: translate(1.72rem) scale(.7); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .walking, .promoted, .walking .pawn, .promoted .pawn, .queen { animation: none; } }
 </style>
