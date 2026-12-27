@@ -458,3 +458,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI ran 106 unit tests and the build. In headless Edge at 360 x 640 and 390 x 760 with demo games: finished a round, saw the queen on Home, still there after a reload, gone the next day (clock moved forward); no queen when nothing was due and nothing was done; a wrong guess, best move, what went wrong and results; nothing moves with reduced motion.
 - Not checked: the phone, and the results row with 30 puzzles (the limit is calculated).
 - Next: not committed or published yet. It goes out with step 1.
+
+## 2026-12-27: v1.1 step 1 published
+- Done: the owner asked to publish. Commit 11d5448 is live on GitHub Pages: faster review, the logo and walking pawn on Home, and the animation fixes.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and the demo went from the last blunder of one game to the next game.
+- Not checked: the update arriving on the phone, how holding a button feels, and how smooth the pawn is there.
+- Next: owner taps "Update now" on Home and tries it. Then step 2, the move log, when the owner says so.
