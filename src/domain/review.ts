@@ -9,6 +9,16 @@ export type Schedule = { step: number; due: number }
 
 export type Puzzle = { saved: SavedGame; blunder: Blunder }
 
+/** A game's blunders not reviewed yet, worst first. */
+export const toReview = ({ blunders, reviewed }: SavedAnalysis) => worst(blunders, blunders.length).filter((b) => !reviewed[b.ply])
+
+/** The next checked game in the list with something to review, starting again at the top after the last one. */
+export function nextToReview(games: SavedGame[], id: string, username: string): SavedGame | undefined {
+  const at = games.findIndex((g) => g.id === id)
+  return [...games.slice(at + 1), ...games.slice(0, Math.max(at, 0))].find((g) =>
+    g.analysis && (sideOf(g, username) ?? g.analysis.side) === g.analysis.side && toReview(g.analysis).length)
+}
+
 /** Counts calendar days on the owner's clock, so a puzzle is due from midnight, not after 24 hours. */
 export const dayNumber = (now: Date) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000)
 

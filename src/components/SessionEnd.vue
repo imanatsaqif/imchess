@@ -27,7 +27,7 @@ const rows = computed(() => props.tomorrow.flatMap(({ saved, blunder: { ply } })
       <PieceArt class="piece" :san="perfect ? 'Q' : 'e4'" />
       <h1><span class="score" :class="{ long: results.length > 9 }">{{ score }}<small> of </small>{{ results.length }}</span> solved on the first try</h1>
     </div>
-    <ol v-if="results.length > 1" class="rank" :style="{ '--columns': Math.min(results.length, 10) }" aria-label="Each puzzle">
+    <ol v-if="results.length > 1" class="rank" :style="{ '--columns': Math.min(results.length, 10), '--total': results.length }" aria-label="Each puzzle">
       <li v-for="(r, i) in results" :key="i" :class="{ missed: !r.firstTry }" :style="{ '--i': i }">
         <PieceArt :san="r.san" />
         <span class="hidden">{{ r.san }}: {{ r.firstTry ? 'first try' : 'not on the first try' }}</span>
@@ -59,11 +59,11 @@ h1 { position: relative; max-width: 15rem; padding: 0; font-size: 2rem; line-hei
 .score { display: block; width: max-content; margin: 0 0 .75rem -.04em; font-size: 6.5rem; line-height: .9; }
 .score.long { font-size: 4.5rem; }
 .score small { font-size: .4em; letter-spacing: -.02em; }
-.piece { position: absolute; top: 1rem; right: -4rem; width: 16rem; rotate: 8deg; fill: #fff; stroke: var(--ink); animation: step .7s cubic-bezier(.16, 1, .3, 1); }
+.piece { position: absolute; top: 1rem; right: -4rem; width: 16rem; rotate: 8deg; fill: #fff; stroke: var(--ink); animation: step 1s cubic-bezier(.4, 0, .2, 1); }
 .perfect .piece { fill: var(--ink); stroke: var(--lime); }
 /* One board square for each puzzle: standing if solved on the first try, fallen if not. */
 .rank { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 2px; margin: 0; padding: 2px 0; background: var(--ink); list-style: none; }
-.rank li { display: grid; place-items: center; height: 3.25rem; overflow: hidden; background: var(--lime); animation: show .3s calc(.2s + var(--i) * 70ms) ease-out backwards; }
+.rank li { display: grid; place-items: center; height: 3.25rem; overflow: hidden; background: var(--lime); animation: show .3s calc(.2s + var(--i) * min(70ms, .8s / var(--total))) ease-out backwards; }
 .rank li.missed { background: var(--pink); }
 .rank svg { width: min(2.5rem, 100%); fill: var(--ink); stroke: var(--lime); }
 .rank .missed svg { stroke: var(--pink); rotate: -68deg; }

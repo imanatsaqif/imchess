@@ -2,30 +2,36 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
 import { parsePgn, type Game } from './domain/pgn'
-import { dayNumber, findPuzzles, inDays, type Puzzle } from './domain/review'
+import { dayNumber, findPuzzles, inDays, nextToReview, type Puzzle } from './domain/review'
 import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
 import DemoGames from './components/DemoGames.vue'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
 import PasteGame from './components/PasteGame.vue'
+import PawnLogo from './components/PawnLogo.vue'
 import PieceArt from './components/PieceArt.vue'
 import PuzzleSession from './components/PuzzleSession.vue'
 import SessionEnd, { type Result } from './components/SessionEnd.vue'
 import SyncGames from './components/SyncGames.vue'
 
 const NAME_KEY = 'imchess-username'
+const PRACTISED_KEY = 'imchess-practised'
 
 const username = ref('')
 const games = shallowRef<SavedGame[]>()
 const listed = computed(() => listGames(games.value ?? [], username.value))
 const knownUrls = computed(() => new Set(games.value?.flatMap((g) => g.url ?? [])))
-const current = shallowRef<{ saved: SavedGame; game: Game }>()
+const current = shallowRef<{ saved: SavedGame; game: Game; /** Opens on its first blunder. */ review?: boolean }>()
+const nextGame = computed(() => current.value && nextToReview(listed.value, current.value.saved.id, username.value))
 const today = ref(dayNumber(new Date()))
 const puzzles = computed(() => findPuzzles(listed.value, username.value, today.value))
 /** The puzzles being practised, fixed at the start so solving one does not shift the rest. */
 const session = shallowRef<Puzzle[]>()
 const results = shallowRef<Result[]>()
+/** The last day a round of puzzles was finished. */
+const practisedOn = ref(0)
+const earned = computed(() => practisedOn.value === today.value && !puzzles.value.due.length)
 const dueGames = computed(() => new Set(puzzles.value.due.map((p) => p.saved.id)).size)
 const sync = ref<InstanceType<typeof SyncGames>>()
 const pasting = ref(false)
@@ -51,6 +57,16 @@ function show(saved: SavedGame, game: Game) {
 function openSaved(saved: SavedGame) {
   const parsed = parsePgn(saved.pgn)
   if (parsed.ok) show(saved, parsed.game)
+}
+
+async function reviewNext() {
+  // The list still holds this game's old reviews.
+  await reload()
+  const saved = nextGame.value
+  const parsed = saved && parsePgn(saved.pgn)
+  if (!parsed?.ok) return close()
+  current.value = { saved: saved!, game: parsed.game, review: true }
+  window.scrollTo(0, 0)
 }
 
 async function openPasted(pgn: string, game: Game) {
@@ -82,6 +98,8 @@ function practise() {
 
 async function finish(done: Result[]) {
   checkDay()
+  practisedOn.value = today.value
+  try { localStorage.setItem(PRACTISED_KEY, String(today.value)) } catch { /* Only means the queen is gone after a restart. */ }
   // The new dates decide what comes back tomorrow.
   await reload()
   results.value = done
@@ -118,7 +136,10 @@ function checkDay() {
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', checkDay))
 onMounted(() => {
   document.addEventListener('visibilitychange', checkDay)
-  try { username.value = localStorage.getItem(NAME_KEY) ?? '' } catch { /* Storage blocked: start empty. */ }
+  try {
+    username.value = localStorage.getItem(NAME_KEY) ?? ''
+    practisedOn.value = Number(localStorage.getItem(PRACTISED_KEY))
+  } catch { /* Storage blocked: start empty. */ }
   reload()
 })
 </script>
@@ -130,7 +151,8 @@ onMounted(() => {
     <GameViewer
       v-else-if="current" :key="current.saved.id"
       :game="current.game" :owner="sideOf(current.saved, username)" :saved="current.saved.analysis"
-      @save="keepAnalysis(current.saved, $event)" @close="close"
+      :review="current.review" :has-next="!!nextGame"
+      @save="keepAnalysis(current.saved, $event)" @next-game="reviewNext" @close="close"
     />
     <SessionEnd
       v-else-if="results" :results="results" :tomorrow="findPuzzles(listed, username, today + 1).due"
@@ -140,9 +162,11 @@ onMounted(() => {
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
     <div v-show="!current && !session && !demo">
       <section class="hero" aria-label="Puzzles">
-        <h1>imChess</h1>
+        <h1 class="logo" aria-label="imChess"><PawnLogo />mChess</h1>
         <template v-if="games">
-          <PieceArt san="N" class="knight" :class="{ idle: !puzzles.due.length }" />
+          <!-- The pawn stops one step short, and becomes a queen on a day its puzzles were all done. -->
+          <div class="walker" :class="earned ? 'promoted' : puzzles.due.length || puzzles.next ? 'walking' : 'waiting'"><PawnLogo class="pawn" /></div>
+          <PieceArt v-if="earned" san="Q" class="queen" />
           <template v-if="puzzles.due.length">
             <h2><span class="count" :data-digits="String(puzzles.due.length).length">{{ puzzles.due.length }}</span> {{ puzzles.due.length === 1 ? 'puzzle due' : 'puzzles due' }}</h2>
             <p>From blunders in {{ dueGames }} of your games.</p>
@@ -173,20 +197,38 @@ onMounted(() => {
 .update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; margin: 0 -1.25rem .5rem; padding: .25rem 1.25rem; background: var(--tint); }
 .hero { position: relative; display: flex; flex-direction: column; min-height: 27rem; margin: 0 -1.25rem .5rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
 .hero :focus-visible { outline-color: #fff; }
-.hero > :not(.knight) { position: relative; }
+.hero > :not(.walker, .queen) { position: relative; }
+.logo { font-size: 1.75rem; }
+.logo svg { height: .82em; margin-right: .06em; fill: var(--lime); }
 .hero h2 { margin: .5rem 0 0; font-size: 2.625rem; }
 .hero h2.words { max-width: 14rem; margin-top: 2.5rem; font-size: 3.25rem; }
 .hero p { text-wrap: balance; max-width: 14.5rem; margin: .75rem 0 1.25rem; font-size: 1.0625rem; }
 .hero .main { width: 100%; margin-top: auto; }
 .hero .demo { min-height: 60px; margin-top: auto; border-radius: 16px; font-size: 1.125rem; }
 .hero .main + .demo { margin-top: .75rem; }
-.count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1); }
+.count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; }
 .count[data-digits='2'] { font-size: 9rem; line-height: 1; }
 .count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }
-.knight { position: absolute; top: 3.5rem; right: -4.6rem; width: 15.6rem; rotate: 8deg; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: jump .8s ease-in; }
-.knight.idle { fill: #fff; }
-/* A knight's move: across, then down. */
-@keyframes jump { 0% { translate: 12rem -6rem; animation-timing-function: cubic-bezier(.16, 1, .3, 1); } 45% { translate: 0 -6rem; } 72% { translate: 0; animation-timing-function: ease-out; } 85% { translate: 0 -.9rem; } }
-@keyframes pop { from { transform: scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .count, .knight { animation: none; } }
+/* Everything shrinks towards one point near the top, so a smaller pawn is also further away. */
+.walker { position: absolute; top: 3.5rem; right: -3.25rem; width: 14rem; height: 16.5rem; transform-origin: 50% 1.5rem; fill: var(--lime); pointer-events: none; }
+.pawn { position: absolute; left: 50%; height: 100%; translate: -50%; transform-origin: 50% 100%; }
+.waiting { scale: .5; fill: #fff; }
+.walking { scale: .57; animation: walk 2.5s both; }
+.walking .pawn { animation: land .3s .8s, land .3s 1.65s, land .3s 2.5s; }
+.promoted { scale: .75; animation: walk 2.5s both, last-step .55s 2.85s forwards; }
+.promoted .pawn { opacity: 0; animation: stay 3.75s, land .3s .8s, land .3s 1.65s, land .3s 2.5s, crouch .35s 3.4s forwards; }
+.queen { position: absolute; top: 5.9rem; right: -6rem; width: 18rem; transform-origin: 50% -.9rem; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
+/* Three hops: .3 to .8, 1.15 to 1.65 and 2 to 2.5 seconds. */
+@keyframes walk {
+  0% { scale: .16; opacity: 0; } 12% { scale: .16; opacity: 1; translate: 0; animation-timing-function: ease-out; }
+  22% { scale: .21; translate: 0 -1.75rem; animation-timing-function: ease-in; } 32%, 46% { scale: .26; translate: 0; animation-timing-function: ease-out; }
+  56% { scale: .33; translate: 0 -2.4rem; animation-timing-function: ease-in; } 66%, 80% { scale: .4; translate: 0; animation-timing-function: ease-out; }
+  90% { scale: .485; translate: 0 -3rem; animation-timing-function: ease-in; } 100% { scale: .57; translate: 0; }
+}
+@keyframes last-step { 0% { scale: .57; translate: 0; animation-timing-function: ease-out; } 50% { scale: .66; translate: 0 -3.2rem; animation-timing-function: ease-in; } 100% { scale: .75; translate: 0; } }
+@keyframes land { 35% { transform: scale(1.12, .86); } }
+@keyframes crouch { 100% { transform: scale(1.2, .78); } }
+@keyframes stay { from, to { opacity: 1; } }
+@keyframes crown { 0% { opacity: 0; transform: scale(.68); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .walking, .promoted, .walking .pawn, .promoted .pawn, .queen { animation: none; } }
 </style>

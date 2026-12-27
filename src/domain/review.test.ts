@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Blunder } from './analysis'
 import type { SavedAnalysis, SavedGame } from './library'
-import { dayNumber, findPuzzles, isLearned, recordPuzzle, recordReview, reschedule, type Schedule } from './review'
+import { dayNumber, findPuzzles, isLearned, nextToReview, recordPuzzle, recordReview, reschedule, type Schedule } from './review'
 
 const TODAY = 1000
 const b = (ply: number, drop: number): Blunder => ({ ply, before: 90, after: 90 - drop, drop, punishment: [], bestLine: [] })
@@ -53,4 +53,17 @@ it('includes blunders reviewed before puzzles existed, but never the opponent\'s
 it('changes day at local midnight', () => {
   expect(dayNumber(new Date(2026, 11, 26, 0, 1)) - dayNumber(new Date(2026, 11, 25, 23, 59))).toBe(1)
   expect(dayNumber(new Date(2026, 11, 26, 23, 59))).toBe(dayNumber(new Date(2026, 11, 26, 0, 1)))
+})
+
+it('goes to the next game with something to review, and around to the top', () => {
+  const open = (id: string) => game(analysis(), { id })
+  const done = game(analysis({ blunders: [b(2, 30)], reviewed: { 2: 'shown' } }), { id: 'done' })
+  const rival = game(analysis({ side: 'black' }), { id: 'rival' })
+  const games = [open('a'), open('b'), done, rival, game(undefined, { id: 'unchecked' })]
+  const next = (id: string, list = games) => nextToReview(list, id, 'owner')?.id
+  expect(next('a')).toBe('b')
+  expect(next('b')).toBe('a')
+  expect(next('done')).toBe('a')
+  expect(next('gone')).toBe('a')
+  expect(next('a', [open('a'), done])).toBeUndefined()
 })

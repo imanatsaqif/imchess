@@ -414,3 +414,47 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded the published page, manifest, service worker and all four icon files. They are identical to the local build.
 - Not checked: the update arriving on the phone, and when the home screen icon changes.
 - Next: owner taps "Update now" on Home and looks at the icon.
+
+## 2026-12-27: v1.1 planned
+- Asked by the owner: move on to the next blunder without going back, a real button for the answer, automatic checking of many games, and patterns across blunders. During the discussion they added a log of guesses and test moves, sync between phone and PC, an optional why screen and easier move buttons.
+- Decided by the owner: five steps in this order: faster review, move log, sync through their own private GitHub repository, automatic checking, patterns with a report to paste into an AI. "No backend" is softened to "unless a real need shows up".
+- What the AI got wrong: it treated "no backend" as settled for checking games, but the notes only show it discussed for AI explanations. It also first planned a backup file moved by hand, which the owner found annoying.
+- Learned: the owner learns from moving pieces and seeing the engine's reply, not from the text on the why screen.
+- How it was checked, and by whom: the AI checked that GitHub allows these requests from a web page. Real syncing is not tested. No app code changed.
+- Next: step 1, when the owner says so.
+
+## 2026-12-27: v1.1 step 1, faster review
+- Asked by the owner: a next blunder button that does not end after three, a real button for the answer, a why screen that can be skipped, and stepping through moves without scrolling or tapping each one.
+- Done: after "what went wrong" the main button goes to the next blunder. Tapping any blunder continues with the rest not reviewed yet, then with the next checked game. "Why?" is a small extra button. It shows only a proven reason or the AI; the material count is no longer shown. "Show the answer" is an outlined button.
+- Done: the game screen has a smaller top, and the board and large back and next buttons fit on one screen. The answer steps have the same buttons under the board. Holding one keeps the moves going. The flip button moved to the top right.
+- Decided by the AI: in the demo, "Why?" is hidden when there is no proven reason, because the demo has no AI and the screen would be empty.
+- How it was checked, and by whom: the AI ran 106 unit tests (1 new) and the build. In headless desktop Edge with empty profiles, at 360 x 640 and 390 x 760: all 14 demo blunders across three games without going back; a pasted game checked and reviewed; a wrong guess; an own move answered by the engine; two saved games in a row with the reviews still stored after a reload; a puzzle. Holding to the end of a line and back, a single tap and the keyboard were checked too.
+- Not checked: the phone, holding with a real finger, a screen reader, and the AI on the why screen.
+- What went wrong: "Next blunder" first broke into two lines on the small screen, and the buttons covered the edge of the board during a check. Both fixed. "Back to the game" still takes two lines there. The README screenshots show the old buttons.
+- Next: not committed or published yet. Owner tries it.
+
+## 2026-12-27: new logo on Home
+- Asked by the owner: Home should match the new icon.
+- Done: the name at the top of Home now uses the lime pawn from the icon as its "i", and is slightly larger.
+- Decided by the AI: no pink there, because pink inside the app only means a blunder.
+- How it was checked, and by whom: the AI ran 106 unit tests and the build, and looked at Home at 360 x 640 and 390 x 760 in headless Edge with an empty profile. The heading is still named "imChess" for screen readers.
+- Not checked: the phone, and Home with puzzles due.
+- Next: not committed or published yet. It goes out with step 1.
+
+## 2026-12-27: the pawn walks on Home
+- Asked by the owner: Home starts with the pawn from the logo. It comes closer step by step from far away and becomes a queen. It plays on every visit to Home, and 4 to 5 seconds is fine; the owner decides when it gets annoying.
+- Decided together: the queen is earned. With puzzles due, the lime pawn takes three steps and stops (3 seconds). When today's puzzles are done, it takes a fourth step and becomes a queen (4.7 seconds). With no puzzles yet, a white pawn stands still.
+- Done: this replaces the knight on Home. The knight in the demo had no animation at all; it now moves in an L, two up and one across.
+- What went wrong: the old Home knight did its sideways part mostly off the screen and too fast to see, so the owner saw only a drop. In the first version, the pieces touched the text in three states, and a leftover pawn showed behind the queen with reduced motion on. All fixed.
+- How it was checked, and by whom: the AI looked at single frames of each state at 360 x 640 and 390 x 760 in headless Edge with made-up games: no puzzles, 1 due, 12 due, done, and done with reduced motion. The walk plays again after leaving the demo. 106 unit tests and the build pass.
+- Not checked: how it feels at full speed, and how smooth it is on the phone.
+- Next: not committed or published yet. It goes out with step 1.
+
+## 2026-12-27: animation audit and seven fixes
+- Asked by the owner: audit every animation, above all the hero sections, then fix all seven problems found.
+- Found, by recording every frame: the pawn's steps looked like a zoom, because the lift was about 1 pixel; the queen ended shorter than the pawn; the queen appeared even with no puzzles done; the big number popped at the same time as the pawn; the arrow in "57% to 7%" shrank while the number counted at 390 pixels; arriving pieces started off the screen; the results piece moved too fast, and its row of squares had no time limit.
+- Done: the pawn now hops 16 to 28 pixels and squashes when it lands. The queen is taller than the pawn. The number stands still. The arrow keeps its size. Arriving pieces start in view. The results piece takes 1 second, and all squares are in within 1.3 seconds.
+- Decided: the queen shows only on a day a round of puzzles was finished and none are left, whatever the score. The day is kept in local storage (`imchess-practised`), apart from the games. On other days with nothing due, the pawn walks up and waits.
+- How it was checked, and by whom: the AI ran 106 unit tests and the build. In headless Edge at 360 x 640 and 390 x 760 with demo games: finished a round, saw the queen on Home, still there after a reload, gone the next day (clock moved forward); no queen when nothing was due and nothing was done; a wrong guess, best move, what went wrong and results; nothing moves with reduced motion.
+- Not checked: the phone, and the results row with 30 puzzles (the limit is calculated).
+- Next: not committed or published yet. It goes out with step 1.

@@ -4,6 +4,7 @@ import { worst, type Blunder, type Color, type Progress } from '../domain/analys
 import { moveLabel } from '../domain/moves'
 import type { SavedAnalysis } from '../domain/library'
 import type { Game } from '../domain/pgn'
+import { toReview } from '../domain/review'
 import { analyzeGame, type Analysis } from '../services/analyzeGame'
 import PieceArt from './PieceArt.vue'
 
@@ -13,7 +14,7 @@ const props = defineProps<{
   owner?: Color
   saved?: SavedAnalysis
 }>()
-const emit = defineEmits<{ side: [side: Color]; found: [side: Color, blunders: Blunder[]]; practice: [side: Color, blunders: Blunder[], index: number] }>()
+const emit = defineEmits<{ side: [side: Color]; found: [side: Color, blunders: Blunder[]]; practice: [first: Blunder] }>()
 
 const side = ref(props.owner ?? props.saved?.side)
 const savedState = () => (side.value && props.saved?.side === side.value ? 'done' : 'idle')
@@ -25,8 +26,7 @@ let analysis: Analysis | undefined
 
 const showAll = ref(false)
 const shown = computed(() => worst(blunders.value, showAll.value ? blunders.value.length : 3))
-/** Worst first, so the review starts with the most useful one. */
-const toReview = computed(() => worst(blunders.value, blunders.value.length).filter((b) => !reviewed.value[b.ply]))
+const left = computed(() => (props.saved ? toReview(props.saved) : []))
 const art = computed(() => {
   if (state.value !== 'done') return 'Nf3'
   return blunders.value.length ? props.game.moves[worst(blunders.value, 1)[0].ply].san : 'Q'
@@ -72,7 +72,7 @@ onBeforeUnmount(cancel)
 </script>
 
 <template>
-  <section class="hero" aria-label="Blunders">
+  <section class="hero" :class="state" aria-label="Blunders">
     <PieceArt :key="art" class="piece" :class="state === 'done' && (blunders.length ? 'fallen' : 'clean')" :san="art" />
 
     <template v-if="state === 'running'">
@@ -85,13 +85,13 @@ onBeforeUnmount(cancel)
     <template v-else-if="state === 'done'">
       <h1 v-if="blunders.length" role="status"><span class="number">{{ blunders.length }}</span> {{ blunders.length === 1 ? 'blunder' : 'blunders' }}</h1>
       <h1 v-else class="none" role="status">No blunders in this game</h1>
-      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}. {{ game.termination && `${game.termination}.` }}</p>
+      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}.</p>
     </template>
 
     <template v-else>
       <h1 v-if="state === 'failed'" role="alert">The analysis stopped too early. Please try again.</h1>
       <h1 v-else>Where did this game go wrong?</h1>
-      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}. {{ game.termination && `${game.termination}.` }}</p>
+      <p v-if="owner">You played {{ owner === 'white' ? 'White' : 'Black' }}.</p>
     </template>
 
     <fieldset v-if="!owner && state !== 'running'">
@@ -102,8 +102,8 @@ onBeforeUnmount(cancel)
       </label>
     </fieldset>
     <button v-if="state === 'idle' || state === 'failed'" class="main" :disabled="!side" @click="start">Find my blunders</button>
-    <button v-else-if="state === 'done' && toReview.length" class="main" @click="$emit('practice', side!, toReview, 0)">
-      {{ toReview.length < blunders.length ? `Review ${toReview.length} more` : toReview.length === 1 ? 'Review it' : `Review all ${toReview.length}` }}
+    <button v-else-if="state === 'done' && left.length" class="main" @click="$emit('practice', left[0])">
+      {{ left.length < blunders.length ? `Review ${left.length} more` : left.length === 1 ? 'Review it' : `Review all ${left.length}` }}
     </button>
   </section>
 
@@ -113,8 +113,8 @@ onBeforeUnmount(cancel)
   <section v-if="state === 'done' && blunders.length" class="list" aria-label="Blunder list">
     <h2>{{ blunders.length > 3 && !showAll ? 'The 3 worst' : 'Worst first' }}</h2>
     <ol>
-      <li v-for="(b, i) in shown" :key="b.ply">
-        <button @click="$emit('practice', side!, shown, i)">
+      <li v-for="b in shown" :key="b.ply">
+        <button @click="$emit('practice', b)">
           <strong>{{ moveName(b.ply) }}</strong>
           <span v-if="reviewed[b.ply]" class="tag" :class="{ solved: reviewed[b.ply] === 'solved' }">{{ reviewed[b.ply] === 'solved' ? 'Solved' : 'Answer seen' }}</span>
           <span v-else class="drop" role="img" :aria-label="`Win chance from ${percent(b.before)} to ${percent(b.after)}`">{{ percent(b.before) }} → {{ percent(b.after) }}</span>
@@ -126,15 +126,15 @@ onBeforeUnmount(cancel)
 </template>
 
 <style scoped>
-.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 13rem; margin: -1px -1.25rem 0; padding: .5rem 1.25rem 1.25rem; overflow: hidden; background: var(--ink); color: #fff; }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 11.5rem; margin: -1px -1.25rem 0; padding: .25rem 1.25rem .875rem; overflow: hidden; background: var(--ink); color: #fff; }
 .hero :focus-visible { outline-color: #fff; }
 .hero > :not(.piece) { position: relative; }
-h1 { max-width: 13.5rem; padding: 0; font-size: 2rem; line-height: 1.05; text-wrap: balance; }
+h1 { max-width: 15rem; padding: 0; font-size: 1.75rem; line-height: 1.05; text-wrap: balance; }
 .hero h1:has(.number) { white-space: nowrap; }
-.number { margin-left: -.04em; color: var(--pink-on-ink); font-size: 5.5rem; line-height: .9; }
+.number { margin-left: -.04em; color: var(--pink-on-ink); font-size: 4.5rem; line-height: .9; }
 .none { color: var(--lime); }
-.hero p { max-width: 13rem; margin: .5rem 0 0; text-wrap: pretty; overflow-wrap: anywhere; }
-.hero .main { width: 100%; margin-top: 1rem; }
+.hero p { max-width: 13rem; margin: .25rem 0 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.hero .main { width: 100%; margin-top: .75rem; }
 .hero .link { align-self: flex-start; color: #fff; }
 .piece { position: absolute; top: -.75rem; right: -3rem; width: min(13rem, 44vw); rotate: 8deg; fill: #fff; stroke: var(--ink); }
 .clean { fill: var(--lime); }
@@ -157,5 +157,15 @@ strong, .drop { font-family: 'Source Code Pro', ui-monospace, monospace; }
 .drop { color: var(--pink-text); }
 .tag { padding: .375rem .75rem; border-radius: 99px; background: var(--tint); font-size: .875rem; }
 .solved { background: var(--lime); }
+/* On a short screen the board matters more than the drawing. */
+@media (max-height: 700px) {
+  .hero { min-height: 0; padding-bottom: .625rem; }
+  .piece, .idle p, .done p { display: none; }
+  h1 { max-width: none; font-size: 1.25rem; }
+  .hero .main { min-height: 52px; margin-top: .5rem; }
+  .done { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
+  .done .main { width: auto; margin: 0; }
+  .number { font-size: 2.75rem; }
+}
 @media (prefers-reduced-motion: reduce) { .fallen { animation: none; } }
 </style>
