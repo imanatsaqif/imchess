@@ -389,3 +389,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong: the piece drawings turned out to be adapted from Colin M.L. Burnett's set, which was credited nowhere. Now credited in the README and in `pieces.ts`. The AI's first search for names had crashed without a clear error, so it was done again with a control word.
 - Known limit: the moves are real, so someone who already knows the owner's Chess.com username could still match them.
 - Next: not committed or published yet. Owner reviews the demo and the README.
+
+## 2026-12-27: demo and README published
+- Done: the owner asked to commit and publish. Commit ef720d6 is live on GitHub Pages.
+- How it was checked, and by whom: the AI opened the published page in headless desktop Edge with an empty profile at 390 x 760. With the network on, and again with it switched off: a wrong guess, the answer, and an own move answered by the engine, all inside the demo. Nothing was stored. The README's four screenshots load from GitHub.
+- Not checked: the demo on the phone, and the update arriving on the phone.
+- Next: owner opens the installed app and looks for "A new version is ready" on Home. v1.1 only when the owner says so.
