@@ -573,3 +573,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Not checked: the phone (speed while practising, heat, battery), a hidden window for hours, a PC going to sleep, and real GitHub.
 - Limit: a game stopped halfway starts again from its first move. A game open on the screen does not show a result that arrives in the background until it is opened again.
 - Next: not committed or published yet. Owner decides.
+
+## 2026-12-28: v1.1 step 4 published
+- Done: the owner asked to publish. Commit 8f45c4f, automatic checking, is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760, with an empty profile and the network off, the live site checked two pasted games by itself and gave the demo game the same blunders as before.
+- Not checked: the update arriving on the owner's devices, and the phone.
+- Next: owner updates the PC, checks all games there and lets them sync to the phone. Then step 5, patterns, in a new session when the owner says so.
