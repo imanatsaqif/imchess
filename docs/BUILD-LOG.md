@@ -395,3 +395,8 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI opened the published page in headless desktop Edge with an empty profile at 390 x 760. With the network on, and again with it switched off: a wrong guess, the answer, and an own move answered by the engine, all inside the demo. Nothing was stored. The README's four screenshots load from GitHub.
 - Not checked: the demo on the phone, and the update arriving on the phone.
 - Next: owner opens the installed app and looks for "A new version is ready" on Home. v1.1 only when the owner says so.
+
+## 2026-12-27: step 8 confirmed on the phone
+- Reported by the owner: step 8 is confirmed on the phone. No details were given.
+- Not reported: whether the update came through "Update now" or by reopening the app, and whether the demo was tried offline on the phone.
+- Next: v1 is complete. v1.1 starts after 10 reviewed games, when the owner says so.
