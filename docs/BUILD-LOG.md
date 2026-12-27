@@ -400,3 +400,11 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Reported by the owner: step 8 is confirmed on the phone. No details were given.
 - Not reported: whether the update came through "Update now" or by reopening the app, and whether the demo was tried offline on the phone.
 - Next: v1 is complete. v1.1 starts after 10 reviewed games, when the owner says so.
+
+## 2026-12-27: new icon, the i is a pawn
+- Asked: brainstorm a logo. The owner liked "the i is a pawn", asked for a pink background, and chose lime on deep pink from four colour versions.
+- Done: the lime knight on black is replaced by a lime pawn that is also the letter i, on the app's deep pink. `icon.svg` and the three PNG icons changed; no app code did.
+- Decided: the pawn is wider and heavier than the first sketch, which looked thin at browser-tab size. Pink inside the app still only means a blunder; the opening screen stays black.
+- How it was checked, and by whom: the AI looked at the icon at 192, 48, 24 and 16 pixels and in a round and a rounded crop, with the pawn inside Android's safe area. It ran 105 unit tests and the build, and all four files are in the offline list.
+- Not checked: the phone, and whether similar logos already exist.
+- Next: not committed or published yet. Owner decides, then looks at the icon on the phone.
