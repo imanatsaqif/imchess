@@ -505,3 +505,8 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI measured the text lines and the pieces in headless Edge at 360, 390 and 412 pixels wide; they match within 1 pixel. The walk, the promotion, a full puzzle round, reduced motion, the unit tests and the build pass.
 - Not checked: the phone, and 100 or more puzzles due.
 - Next: not committed or published yet.
+
+## 2026-12-28: new pawn and queen placement published
+- Done: the owner asked to publish. Commit 577a92a is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. The live site opened offline in headless Edge, and the demo went from one game to the next.
+- Not checked: the phone.
