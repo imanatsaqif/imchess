@@ -4,6 +4,7 @@ import { winChance, type Blunder, type Color } from '../domain/analysis'
 import type { Explanation } from '../domain/coach'
 import { describePunishment, settleLine } from '../domain/fallback'
 import { judgeGuess, type Verdict } from '../domain/guess'
+import type { MoveMade } from '../domain/log'
 import { isPromotion, legalMoves, moveLabel, playMove, type Played } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import { explainBlunder } from '../domain/reasons'
@@ -14,7 +15,7 @@ import HoldButton from './HoldButton.vue'
 import PieceArt from './PieceArt.vue'
 
 const props = defineProps<{ game: Game; side: Color; blunder: Blunder; index: number; total: number; explanation?: Explanation; puzzle?: boolean; demo?: boolean; note?: string; hasNextGame?: boolean }>()
-const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; next: []; nextGame: []; close: [] }>()
+const emit = defineEmits<{ reviewed: [solved: boolean, firstTry: boolean]; explained: [explanation: Explanation]; tried: [move: MoveMade]; next: []; nextGame: []; close: [] }>()
 
 type State = 'guess' | 'checking' | 'wrong' | 'failed' | 'answer'
 const state = ref<State>('guess')
@@ -118,7 +119,8 @@ function playByHand(uci: string) {
 /** Plays the owner's own idea, for either side, and lets the engine answer it. */
 async function tryMove(uci: string) {
   const from = step.value
-  const move = playMove(board.value.fen, uci)
+  const { fen } = board.value
+  const move = playMove(fen, uci)
   if (!move) return
   const moves: Step[] = [...shownLine.value.slice(0, from), { ...move, tried: true }]
   const follows = (other: Step[]) => moves.every((m, i) => m.uci === other[i]?.uci)
@@ -128,7 +130,12 @@ async function tryMove(uci: string) {
   branch.value = moves
   show(moves.length)
   const own = isOwn(from)
-  if (!legalMoves(move.fen).size) { trial.value = { state: 'over', move, own }; return }
+  if (!legalMoves(move.fen).size) {
+    trial.value = { state: 'over', move, own }
+    const chance = !move.san.endsWith('#') ? 50 : own ? 100 : 0
+    emit('tried', { kind: 'test', ply, fen, uci: move.uci, chance, own })
+    return
+  }
   trial.value = { state: 'checking', move, own }
   const root = view.value === 'best' ? history : [...history, played.uci]
   const found = await checker.evaluate([...root, ...moves.map((m) => m.uci)]).catch(() => undefined)
@@ -136,8 +143,10 @@ async function tryMove(uci: string) {
   const reply = found?.best ? playMove(move.fen, found.best) : undefined
   if (!found || !reply) { trial.value = { state: 'failed', move, own }; return }
   // The score is for the side that replies.
-  const chance = winChance(found.score)
-  trial.value = { state: 'answered', move, own, reply, chance: own ? 100 - chance : chance }
+  const replyChance = winChance(found.score)
+  const chance = own ? 100 - replyChance : replyChance
+  trial.value = { state: 'answered', move, own, reply, chance }
+  emit('tried', { kind: 'test', ply, fen, uci: move.uci, chance, own, reply: reply.uci })
   branch.value = [...moves, reply]
   if (step.value === moves.length) play(moves.length)
 }
@@ -154,8 +163,9 @@ async function submit(uci: string) {
   if (!move) return
   guess.value = move
   verdict.value = undefined
-  if (move.uci === played.uci) { reject(); return }
-  if (move.uci === best?.uci) return finish(true)
+  const { before: bestChance, after } = props.blunder
+  if (move.uci === played.uci) { logGuess(false, bestChance, after); reject(); return }
+  if (move.uci === best?.uci) { logGuess(true, bestChance, bestChance); finish(true); return }
   if (!best) { state.value = 'failed'; return }
   state.value = 'checking'
   try {
@@ -165,11 +175,16 @@ async function submit(uci: string) {
     ])
     if (!alive) return
     verdict.value = judgeGuess(afterBest, afterGuess)
+    logGuess(verdict.value.passed, verdict.value.best, verdict.value.guess)
     if (verdict.value.passed) finish(true)
     else reject()
   } catch {
     if (alive) state.value = 'failed'
   }
+}
+
+function logGuess(passed: boolean, best: number, chance: number) {
+  emit('tried', { kind: 'guess', ply, fen: before, uci: guess.value!.uci, chance, passed, best })
 }
 
 function reject() {

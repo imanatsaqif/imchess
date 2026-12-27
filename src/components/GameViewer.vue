@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import type { Blunder, Color } from '../domain/analysis'
 import type { Explanation } from '../domain/coach'
 import type { SavedAnalysis } from '../domain/library'
+import type { MoveMade } from '../domain/log'
 import { moveLabel } from '../domain/moves'
 import type { Game } from '../domain/pgn'
 import { dayNumber, recordReview, toReview } from '../domain/review'
@@ -12,7 +13,7 @@ import GuessBlunder from './GuessBlunder.vue'
 import HoldButton from './HoldButton.vue'
 
 const props = defineProps<{ game: Game; owner?: Color; saved?: SavedAnalysis; /** One of the demo games: nothing is stored and no AI is offered. */ demo?: boolean; /** Starts on the first blunder to review. */ review?: boolean; /** Another checked game has blunders to review. */ hasNext?: boolean }>()
-const emit = defineEmits<{ save: [analysis: SavedAnalysis]; nextGame: []; close: [] }>()
+const emit = defineEmits<{ save: [analysis: SavedAnalysis]; tried: [move: MoveMade]; nextGame: []; close: [] }>()
 
 /** Number of moves played: 0 is the starting position. */
 const ply = ref(0)
@@ -102,7 +103,7 @@ watch([ply, practice], async () => {
     :game="game" :side="practice.side" :blunder="practice.blunders[practice.index]"
     :demo="demo" :index="practice.index" :total="practice.blunders.length" :has-next-game="hasNext"
     :explanation="analysis?.explanations?.[practice.blunders[practice.index].ply]"
-    @reviewed="markReviewed" @explained="keepExplanation" @next="open(practice.index + 1)" @next-game="$emit('nextGame')" @close="closePractice"
+    @reviewed="markReviewed" @explained="keepExplanation" @tried="$emit('tried', $event)" @next="open(practice.index + 1)" @next-game="$emit('nextGame')" @close="closePractice"
   />
   <!-- Hidden, not removed, so the analysis results are kept. -->
   <section v-show="!practice" aria-label="Game">

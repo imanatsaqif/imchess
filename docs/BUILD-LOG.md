@@ -480,3 +480,14 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - What went wrong: the first push from that copy was refused, because it did not have this project's GitHub account settings. Pushing from the project folder worked.
 - How it was checked, and by whom: 106 unit tests and the build passed in the clean copy. The AI downloaded all 18 published files; they are identical to that build. The live site opened offline in headless Edge.
 - Not checked: the phone.
+
+## 2026-12-27: v1.1 step 2, move log
+- Asked by the owner: record guesses and the moves they test, for finding patterns later. They approved the plan first and chose to show nothing new in the app.
+- Done: each guess (right or wrong) and each test move is saved once the engine has judged it, in reviews and in puzzles. An entry has the date, game, position, move and win chance; a guess also has the best move's win chance, and a test move the engine's reply. Guesses and test moves are marked as different kinds. Moves from the game itself are already in the saved games and are not copied.
+- Not saved: a move whose check fails or is left before it ends, a move that only follows the line already shown, and anything in the demo.
+- Decided: the log has its own database. Sharing the games database would have meant upgrading it, and an old version still open in another tab could then no longer read the games. The code that opens a database moved to `storage/db.ts` and is used for both.
+- What went wrong: the first error message for a failed save took two lines and pushed the main button off the small screen. Now it is one short line.
+- How it was checked, and by whom: the AI ran 106 unit tests (none new: the storage needs a real browser) and the build. In headless desktop Edge at 360 x 640 and 390 x 760, with throwaway profiles and four games stored by the live version: right and wrong guesses, test moves for both sides, a checkmate tried on the board, a puzzle, a failed save, a blocked database, leaving during a check, two new tabs saving at once, and the live version open beside the new one. The entries were the same after closing and reopening the browser. The games were unchanged except for the new reviews. The demo stored nothing. The AI also reviewed the whole change for bugs and security.
+- Not checked: the phone, test moves in a game played as Black, and pawn promotions.
+- Limit: clearing the browser's site data deletes the log and the games; there is no backup until sync.
+- Next: not committed or published yet. Owner decides.

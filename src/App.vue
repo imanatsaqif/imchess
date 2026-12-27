@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
+import type { MoveMade } from './domain/log'
 import { parsePgn, type Game } from './domain/pgn'
 import { dayNumber, findPuzzles, inDays, nextToReview, type Puzzle } from './domain/review'
 import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
+import { logMove } from './storage/log'
 import DemoGames from './components/DemoGames.vue'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
@@ -37,6 +39,7 @@ const sync = ref<InstanceType<typeof SyncGames>>()
 const pasting = ref(false)
 const demo = ref(false)
 const storageError = ref('')
+const logError = ref('')
 let listScroll = 0
 
 async function reload() {
@@ -90,6 +93,15 @@ async function keepAnalysis(saved: SavedGame, analysis: SavedAnalysis) {
   }
 }
 
+async function keepMove(gameId: string, move: MoveMade) {
+  try {
+    await logMove(gameId, move)
+    logError.value = ''
+  } catch {
+    logError.value = 'That move was not saved to the log.'
+  }
+}
+
 function practise() {
   listScroll = window.scrollY
   session.value = puzzles.value.due
@@ -117,6 +129,7 @@ async function close() {
   current.value = undefined
   session.value = undefined
   results.value = undefined
+  logError.value = ''
   checkDay()
   await reload()
   await nextTick()
@@ -146,19 +159,19 @@ onMounted(() => {
 
 <template>
   <main>
-    <p v-if="storageError && !demo" class="storage-error" role="alert">{{ storageError }}</p>
+    <p v-if="(storageError || logError) && !demo" class="storage-error" role="alert">{{ storageError || logError }}</p>
     <DemoGames v-if="demo" @close="close" />
     <GameViewer
       v-else-if="current" :key="current.saved.id"
       :game="current.game" :owner="sideOf(current.saved, username)" :saved="current.saved.analysis"
       :review="current.review" :has-next="!!nextGame"
-      @save="keepAnalysis(current.saved, $event)" @next-game="reviewNext" @close="close"
+      @save="keepAnalysis(current.saved, $event)" @tried="keepMove(current.saved.id, $event)" @next-game="reviewNext" @close="close"
     />
     <SessionEnd
       v-else-if="results" :results="results" :tomorrow="findPuzzles(listed, username, today + 1).due"
       :next-in="puzzles.next && puzzles.next - today" @close="close"
     />
-    <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @finish="finish" @close="close" />
+    <PuzzleSession v-else-if="session" :puzzles="session" @save="keepAnalysis" @tried="keepMove" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
     <div v-show="!current && !session && !demo">
       <section class="hero" aria-label="Puzzles">

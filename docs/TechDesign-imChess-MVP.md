@@ -17,7 +17,7 @@ License: Stockfish and chessground are GPL, so the project is GPL-3.0.
 - `domain/reasons`: rule-based explanations
 - `domain/coach`, `services/ai`: optional AI explanations, grounded in engine lines and board facts
 - `domain/review`: puzzle scheduling
-- `storage`: games, blunders, attempts
+- `storage`: games with their blunders and reviews (`imchess`); guesses and test moves in a separate database (`imchess-log`)
 
 ## Blunder detection (starting assumptions, tune on real games)
 - Search by nodes, not time, so the same game always gives the same count: 50,000 per position, then 400,000 on candidates (drop of 10 or more).

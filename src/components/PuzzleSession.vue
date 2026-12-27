@@ -2,13 +2,14 @@
 import { computed, ref, shallowReactive } from 'vue'
 import type { Explanation } from '../domain/coach'
 import type { SavedAnalysis, SavedGame } from '../domain/library'
+import type { MoveMade } from '../domain/log'
 import { parsePgn } from '../domain/pgn'
 import { dayNumber, inDays, INTERVALS, isLearned, recordPuzzle, recordReview, type Puzzle } from '../domain/review'
 import GuessBlunder from './GuessBlunder.vue'
 import type { Result } from './SessionEnd.vue'
 
 const props = defineProps<{ puzzles: Puzzle[] }>()
-const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; finish: [results: Result[]]; close: [] }>()
+const emit = defineEmits<{ save: [saved: SavedGame, analysis: SavedAnalysis]; tried: [gameId: string, move: MoveMade]; finish: [results: Result[]]; close: [] }>()
 
 const index = ref(0)
 const note = ref('')
@@ -61,6 +62,6 @@ function next() {
     :game="current.game" :side="current.analysis.side" :blunder="current.blunder"
     :index="index" :total="puzzles.length"
     :explanation="current.analysis.explanations?.[current.blunder.ply]" :note="note"
-    @reviewed="review" @explained="keepExplanation" @next="next" @close="$emit('close')"
+    @reviewed="review" @explained="keepExplanation" @tried="$emit('tried', current.saved.id, $event)" @next="next" @close="$emit('close')"
   />
 </template>
