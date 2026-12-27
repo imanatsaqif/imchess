@@ -491,3 +491,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Not checked: the phone, test moves in a game played as Black, and pawn promotions.
 - Limit: clearing the browser's site data deletes the log and the games; there is no backup until sync.
 - Next: not committed or published yet. Owner decides.
+
+## 2026-12-27: v1.1 step 2 published
+- Done: the owner asked to publish. Commit 242dd80, the move log, is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. On the live site in headless Edge at 390 x 760, with an empty profile, one made-up game and the network off, a wrong guess was saved and still there after a reload.
+- Not checked: the update arriving on the phone.
+- Next: owner taps "Update now" on Home. Then step 3, sync between phone and PC, in a new session when the owner says so.
