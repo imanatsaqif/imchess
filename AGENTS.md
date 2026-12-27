@@ -7,6 +7,7 @@ Start with `MEMORY.md`. Read `docs/PRD-imChess-MVP.md` and `docs/TechDesign-imCh
 - After each step, add an entry to `docs/BUILD-LOG.md`, using only what really happened.
 - The goal is fewer blunders. Fun features are fine if they do not delay v1; challenge anything that would, and say why.
 - Build one step of the build order at a time; verify it before the next.
+- Each step or phase gets its own new session, one after another.
 - Everything stays free and on-device, except the optional AI explanations (owner approved): only the position and moves go to a free AI service, with the owner's own key; and, from v1.1 step 3, sync through the owner's own private GitHub repository (owner approved). No backend unless a real need shows up and the owner agrees. No app accounts, paid services or analytics.
 - Never read, print, log or commit an AI key or a GitHub key.
 - Never analyze an unfinished game.

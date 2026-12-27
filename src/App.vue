@@ -209,15 +209,16 @@ onMounted(() => {
 .count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; }
 .count[data-digits='2'] { font-size: 9rem; line-height: 1; }
 .count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }
-/* Everything shrinks towards one point near the top, so a smaller pawn is also further away. */
-.walker { position: absolute; top: 3.5rem; right: -3.25rem; width: 14rem; height: 16.5rem; transform-origin: 50% 1.5rem; fill: var(--lime); pointer-events: none; }
+/* Standing still, the pawn and the queen end on the same right edge as the button.
+   Everything shrinks towards one point near the top, so a smaller pawn is also further away. */
+.walker { position: absolute; top: 3.5rem; right: -2.2rem; width: 14rem; height: 16.5rem; transform-origin: 50% 1.5rem; fill: var(--lime); pointer-events: none; }
 .pawn { position: absolute; left: 50%; height: 100%; translate: -50%; transform-origin: 50% 100%; }
-.waiting { scale: .5; fill: #fff; }
+.waiting { scale: .57; fill: #fff; }
 .walking { scale: .57; animation: walk 2.5s both; }
 .walking .pawn { animation: land .3s .8s, land .3s 1.65s, land .3s 2.5s; }
-.promoted { scale: .75; animation: walk 2.5s both, last-step .55s 2.85s forwards; }
+.promoted { scale: .6; animation: walk 2.5s both, last-step .55s 2.85s forwards; }
 .promoted .pawn { opacity: 0; animation: stay 3.75s, land .3s .8s, land .3s 1.65s, land .3s 2.5s, crouch .35s 3.4s forwards; }
-.queen { position: absolute; top: 5.9rem; right: -6rem; width: 18rem; transform-origin: 50% -.9rem; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
+.queen { --w: clamp(12rem, 100vw - 10.5rem, 17rem); position: absolute; top: calc(20.6rem - .87 * var(--w)); right: calc(1.25rem - .07 * var(--w)); width: var(--w); transform-origin: 50% 87%; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
 /* Three hops: .3 to .8, 1.15 to 1.65 and 2 to 2.5 seconds. */
 @keyframes walk {
   0% { scale: .16; opacity: 0; } 12% { scale: .16; opacity: 1; translate: 0; animation-timing-function: ease-out; }
@@ -225,10 +226,11 @@ onMounted(() => {
   56% { scale: .33; translate: 0 -2.4rem; animation-timing-function: ease-in; } 66%, 80% { scale: .4; translate: 0; animation-timing-function: ease-out; }
   90% { scale: .485; translate: 0 -3rem; animation-timing-function: ease-in; } 100% { scale: .57; translate: 0; }
 }
-@keyframes last-step { 0% { scale: .57; translate: 0; animation-timing-function: ease-out; } 50% { scale: .66; translate: 0 -3.2rem; animation-timing-function: ease-in; } 100% { scale: .75; translate: 0; } }
+@keyframes last-step { 0% { scale: .57; translate: 0; animation-timing-function: ease-out; } 50% { scale: .585; translate: 0 -3.2rem; animation-timing-function: ease-in; } 100% { scale: .6; translate: 0; } }
 @keyframes land { 35% { transform: scale(1.12, .86); } }
 @keyframes crouch { 100% { transform: scale(1.2, .78); } }
 @keyframes stay { from, to { opacity: 1; } }
-@keyframes crown { 0% { opacity: 0; transform: scale(.68); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
+/* She starts where the pawn stood. */
+@keyframes crown { 0% { opacity: 0; transform: translate(calc(43% - 3.55rem), -6.6rem) scale(.7); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .walking, .promoted, .walking .pawn, .promoted .pawn, .queen { animation: none; } }
 </style>

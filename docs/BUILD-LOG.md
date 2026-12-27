@@ -464,3 +464,12 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and the demo went from the last blunder of one game to the next game.
 - Not checked: the update arriving on the phone, how holding a button feels, and how smooth the pawn is there.
 - Next: owner taps "Update now" on Home and tries it. Then step 2, the move log, when the owner says so.
+
+## 2026-12-27: pawn and queen lined up on Home
+- Asked by the owner: the piece on Home felt off centre; check everything again.
+- Found: the pawn ended 3 pixels from the screen edge, while the text and buttons keep 20. The queen was cut through a crown ball on the right.
+- Done: the pawn and the whole queen now end 20 pixels from the edge, level with the button. The queen's size follows the screen width. The pawn on the empty Home is the same size as the others.
+- Trade-off: to fit whole, the queen is smaller than before. At 360 pixels she is about as tall as the pawn, but wider.
+- How it was checked, and by whom: the AI measured and looked at the pieces on Home, the demo, game, guess, best move, what went wrong and results at 360, 390 and 412 pixels wide in headless Edge. The other pieces run off the edge on purpose and were left alone. A full puzzle round, 106 unit tests and the build pass.
+- Not checked: the phone.
+- Next: not committed or published yet.
