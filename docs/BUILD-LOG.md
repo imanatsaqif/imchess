@@ -554,3 +554,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Each key gets the date and time in its name, because the AI believes GitHub refuses two keys with the same name. That was not tested.
 - How it was checked, and by whom: the AI ran 117 unit tests and the build, and 80 checks passed in headless desktop Edge with a fake GitHub. It looked at the screens at 360 x 640, 390 x 760 and 1280 x 800.
 - Not checked: a real phone, a real camera and a real second key with these screens.
+
+## 2026-12-28: new sync screens published
+- Done: the owner asked to publish. Commit 9b02c32, the new sync screens and README, is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Edge at 390 x 760 the live site opened offline, and a made-up game went from one empty profile to another through a fake GitHub.
+- Not checked: the update arriving on the owner's devices, and the new screens there.
+- Next: step 4, automatic checking, in a new session when the owner says so.
