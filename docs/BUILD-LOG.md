@@ -606,3 +606,9 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - Not checked: the phone (smoothness, the keyboard over the name field, the back button closing the menu), real Chess.com games, real sync, the "New version ready" message, a screen reader, and long names beside a piece in the app itself.
 - The README screenshots still show the old colours.
 - Next: not committed or published. The owner tries it and decides. Then the other pages, each in its own new session. Step 5, patterns, waits until the redesign is finished.
+
+## 2026-12-29: redesigned Home published
+- Done: the owner asked to publish. Commit a392d0f, both parts of the redesign, is live on GitHub Pages.
+- How it was checked, and by whom: the AI downloaded all 18 published files; they are identical to the local build. In headless Chromium at 390 x 760, with an empty profile, the live site opened online and offline, and the demo showed its three games.
+- Not checked: the update arriving on the owner's devices, and the phone.
+- Next: the owner tries Home on the phone. Then the next page, in a new session.
