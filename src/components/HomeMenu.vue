@@ -20,7 +20,7 @@ const view = ref<MenuView>('items')
 async function show(next: MenuView) {
   view.value = next
   await nextTick()
-  dialog.value!.querySelector<HTMLElement>({ items: '.item', paste: 'textarea', name: 'input' }[next])!.focus()
+  dialog.value!.querySelector<HTMLElement>({ items: '.thin', paste: 'textarea', name: 'input' }[next])!.focus()
 }
 // The browser gives the focus back, and closes it with Escape and the back button.
 function open(first: MenuView = 'items') {
@@ -49,11 +49,11 @@ function leave(go: () => void) {
         </button>
       </div>
       <div class="items">
-        <button class="item" @click="show('paste')"><strong>Paste a game</strong></button>
-        <button class="item" @click="leave(() => emit('openSync'))"><strong>Sync</strong><small>{{ sync }}</small></button>
-        <button class="item" role="switch" :aria-checked="checking" @click="emit('check', !checking)"><strong>Checking</strong><small>{{ checkState }}</small></button>
-        <button class="item" @click="show('name')"><strong>Your name</strong><small>{{ username || 'Not set' }}</small></button>
-        <button class="item" @click="leave(() => emit('demo'))"><strong>Demo</strong></button>
+        <button class="thin" @click="show('paste')"><strong>Paste a game</strong></button>
+        <button class="thin" @click="leave(() => emit('openSync'))"><strong>Sync</strong><small>{{ sync }}</small></button>
+        <button class="thin" role="switch" :aria-checked="checking" @click="emit('check', !checking)"><strong>Checking</strong><small>{{ checkState }}</small></button>
+        <button class="thin" @click="show('name')"><strong>Your name</strong><small>{{ username || 'Not set' }}</small></button>
+        <button class="thin" @click="leave(() => emit('demo'))"><strong>Demo</strong></button>
       </div>
     </div>
     <button v-if="view !== 'items'" class="back" @click="show('items')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>Menu</button>
@@ -69,7 +69,7 @@ function leave(go: () => void) {
 <style scoped>
 dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 32rem; max-height: 100%; margin: 0 auto; padding: 1.25rem 1.25rem 1.5rem; border: 0; border-radius: 28px 28px 0 0; overflow: auto; background: var(--page); color: var(--text); overscroll-behavior: contain; }
 dialog::backdrop { background: var(--shade); }
-.x, .back, .modes button, .item { border: 0; background: none; color: inherit; text-align: left; }
+.x, .back, .modes button { border: 0; background: none; color: inherit; text-align: left; }
 .back { display: flex; align-items: center; gap: .75rem; margin: -.625rem 0 1rem -.25rem; padding: 0; }
 .back svg { stroke-linejoin: round; }
 /* The name form has the colours of the top of Home; here it lies on the page. */
@@ -77,9 +77,7 @@ dialog::backdrop { background: var(--shade); }
 .hint { margin: 1rem 0 0; color: var(--muted); font-size: .9375rem; }
 .x { position: absolute; z-index: 2; top: .625rem; right: .75rem; display: grid; place-items: center; width: 48px; padding: 0; }
 .x svg, .back svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
-strong, small { display: block; }
-strong { font-family: var(--display); font-weight: 800; letter-spacing: -.035em; line-height: 1; }
-small { font-size: .9375rem; font-weight: 500; }
+small { text-align: right; }
 
 /* Sheet: three pawns to choose the colours, and thin cards like the games. */
 .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 2.5rem 0 1rem; }
@@ -92,9 +90,6 @@ small { font-size: .9375rem; font-weight: 500; }
 .on .pawns svg { transform: scale(1.42); }
 .pawns .half { color: var(--dark-piece); }
 .items { display: grid; gap: .625rem; }
-.item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding: 0 1rem; border-bottom: var(--edge) solid var(--card-edge); border-radius: 16px; background: var(--card); }
-strong { font-size: 1.25rem; }
-.item small { color: var(--quiet); font-size: .875rem; text-align: right; }
 
 /* A computer: inside the left side. The games stay visible. */
 @media (min-width: 900px) {

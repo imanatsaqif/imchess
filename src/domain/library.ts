@@ -91,10 +91,13 @@ export function reviewStatus({ analysis }: Pick<SavedGame, 'analysis'>): ReviewS
 export type PieceName = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'
 const PIECES: Record<string, PieceName> = { N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king', O: 'king' }
 
+/** The piece a move name such as "Qxb7" is about. */
+export const pieceOf = (san: string): PieceName => PIECES[san[0]] ?? 'pawn'
+
 /** The piece moved in the game's worst blunder. */
 export function guiltyPiece({ pgn, analysis }: Pick<SavedGame, 'pgn' | 'analysis'>): PieceName | undefined {
   const [blunder] = worst(analysis?.blunders ?? [], 1)
   const parsed = blunder && parsePgn(pgn)
   const move = parsed?.ok && parsed.game.moves[blunder.ply]
-  return move ? PIECES[move.san[0]] ?? 'pawn' : undefined
+  return move ? pieceOf(move.san) : undefined
 }

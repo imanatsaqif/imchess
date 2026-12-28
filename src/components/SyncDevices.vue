@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { encode } from 'uqr'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { checkKey, DeviceError, forgetAccess, keepAccess, loadAccess, REPO, syncDevice, type Access, type DeviceProblem } from '../services/github'
-import PieceArt from './PieceArt.vue'
+import BigPiece from './BigPiece.vue'
+import PageTop from './PageTop.vue'
 import ScanCode from './ScanCode.vue'
 
 /** Stays mounted while closed, so syncing goes on. Home shows its state in the menu, and any problem. */
@@ -50,6 +51,8 @@ const waits = computed(() => ['offline', 'busy', 'failed'].includes(problem.valu
 /** Something only the owner can solve. */
 const stopped = computed(() => (access.value && problem.value && !waits.value ? problems[problem.value] : ''))
 const refused = computed(() => problem.value === 'bad-key' || problem.value === 'read-only')
+/** The problem has its own main button, so "Sync now" is the second one. */
+const hasFix = computed(() => refused.value || ['no-repo', 'public', 'unreadable'].includes(problem.value ?? ''))
 const label = computed(() => {
   if (!access.value) return 'Sync (optional)'
   if (stopped.value) return 'Sync stopped'
@@ -62,6 +65,18 @@ const newKeyPage = computed(() => `https://github.com/settings/personal-access-t
 const TITLES: Record<Step, string> = { repo: 'A private place on GitHub', key: 'A key for this device', other: 'Your other device', scan: 'Scan the code', confirm: 'Your GitHub account' }
 const steps = computed<Step[]>(() => (role.value === 'first' ? ['repo', 'key', 'other'] : canScan.value && !byKey.value ? ['scan', 'confirm'] : ['key']))
 const isDone = (s: Step) => steps.value.indexOf(s) < steps.value.indexOf(step.value)
+
+const title = computed(() => {
+  if (view.value === 'code') return 'Show the code'
+  if (view.value === 'scan') return 'Scan the code'
+  if (view.value === 'settings') return label.value || 'Sync'
+  if (!role.value) return 'Same games on every device'
+  if (role.value === 'first') return 'Start syncing'
+  return access.value ? 'Change the key' : 'Add this device'
+})
+const back = computed(() => ({ code: 'Hide the code', scan: 'Cancel', settings: 'Your games', setup: role.value ? 'Back' : 'Your games' })[view.value])
+/** The rooks stand straight when all is synced, and only one is left, lying down, when sync stopped. */
+const pose = computed(() => (view.value !== 'settings' ? 'tilted' : stopped.value ? 'fallen' : waits.value ? 'tilted' : ''))
 
 const code = computed(() => {
   if (view.value !== 'code' || !access.value) return
@@ -88,7 +103,7 @@ async function run() {
       // Stopped, or another key was added meanwhile.
       if (access.value !== using) continue
       problem.value = undefined
-      status.value = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+      status.value = `Synced ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
     } catch (e) {
       if (access.value === using) problem.value = e instanceof DeviceError ? e.problem : 'failed'
     }
@@ -118,6 +133,8 @@ function choose(next: 'first' | 'next', withKey = false) {
 }
 
 function goBack() {
+  if (view.value === 'code') { view.value = step.value === 'other' ? 'setup' : 'settings'; return }
+  if (view.value === 'scan') { view.value = 'setup'; return }
   if (view.value !== 'setup' || !role.value) return emit('close')
   cancelCheck()
   if (access.value) view.value = 'settings'
@@ -130,6 +147,16 @@ watch(() => props.open, () => {
   // Closing also takes the code with the key off the screen.
   if (access.value) view.value = 'settings'
   else begin()
+}, { immediate: true }) // It can be created already open, when Sync is tapped before the games are read.
+
+const root = ref<HTMLElement>()
+// The tapped button is gone, so the new heading takes the focus.
+watch([() => props.open, view, role, step], async () => {
+  if (!props.open) return
+  await nextTick()
+  window.scrollTo(0, 0)
+  const heading = root.value?.querySelector<HTMLElement>('h2[tabindex]') ?? root.value?.querySelector<HTMLElement>('h1')
+  heading?.focus({ preventScroll: true })
 })
 
 async function start(next: Access) {
@@ -175,6 +202,9 @@ async function useKey(key: string, fromCode = false) {
     keyProblem.value = e instanceof DeviceError ? e.problem : 'failed'
   }
   connecting.value = false
+  if (!keyProblem.value) return
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('#sync-key')?.focus()
 }
 
 /** Pasting is enough; the button is for typing and for trying again. */
@@ -212,96 +242,90 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="open && (view === 'code' || view === 'scan')" class="full" aria-label="Sync">
-    <button class="back" @click="view = view === 'code' && step !== 'other' ? 'settings' : 'setup'">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>{{ view === 'code' ? 'Hide the code' : 'Cancel' }}
-    </button>
-    <template v-if="code">
-      <h1>Scan this with your other device</h1>
-      <svg class="code" :viewBox="`0 0 ${code.size} ${code.size}`" role="img" aria-label="Code with your sync key"><path :d="code.path" /></svg>
-      <p>Open imChess there, tap "Sync" at the bottom and choose "I already sync on another device". The code holds your key, so do not share a picture of it.</p>
-    </template>
-    <template v-else>
-      <h1>Point at the code</h1>
-      <ScanCode @read="useKey($event, true)" />
-      <p>On your other device, open "Sync" at the bottom of imChess and show the code.</p>
-    </template>
-  </section>
+  <section v-if="open" ref="root" class="sides" aria-label="Sync">
+    <PageTop :title="title" :back="back" @back="goBack">
+      <BigPiece v-if="pose !== 'fallen'" kind="rook" class="rook second" :class="pose" />
+      <BigPiece kind="rook" class="rook" :class="pose" />
+    </PageTop>
 
-  <section v-else-if="open" aria-label="Sync">
-    <div class="hero" :class="{ stopped }">
-      <PieceArt v-if="view === 'setup'" san="R" class="piece second" />
-      <PieceArt san="R" class="piece" />
-      <button class="back" @click="goBack">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>{{ view === 'setup' && role ? 'Back' : 'Your games' }}
-      </button>
-      <h1>{{ view === 'setup' ? 'Same games on every device' : label || 'Sync' }}</h1>
-      <p v-if="view === 'setup'">Review on any of them, also offline. It is your backup too. You need a GitHub account.</p>
-      <p v-else-if="problem" role="status">{{ problems[problem] }}</p>
-      <p v-else>Your games are in {{ access?.owner }}'s private repository on GitHub.</p>
+    <div v-if="code" class="rest">
+      <div class="frame"><svg :viewBox="`0 0 ${code.size} ${code.size}`" role="img" aria-label="Code with your sync key"><path :d="code.path" /></svg></div>
+      <p>On your other device, open imChess, tap "..." and then "Sync". Choose "I already sync on another device".</p>
+      <p class="hint">The code holds your key, so do not share a picture of it.</p>
     </div>
 
-    <div v-if="view === 'settings'" class="settings">
+    <div v-else-if="view === 'scan'" class="rest">
+      <ScanCode @read="useKey($event, true)" @use-key="choose('next', true)">
+        <p>On your other device, open imChess, tap "..." and then "Sync". Then tap "Show the code".</p>
+      </ScanCode>
+    </div>
+
+    <div v-else-if="view === 'settings'" class="rest">
       <p class="visually-hidden" role="status">{{ label }}</p>
+      <p v-if="problem" role="status">{{ problems[problem] }}</p>
+      <p v-else>Your games are in {{ access?.owner }}'s private repository on GitHub.</p>
       <button v-if="problem === 'no-repo'" class="main" @click="choose('first')">Set it up again</button>
       <a v-else-if="problem === 'public'" class="button main" :href="`${page}/settings`" target="_blank" rel="noopener">Open GitHub</a>
       <a v-else-if="problem === 'unreadable'" class="button main" :href="`${page}/commits`" target="_blank" rel="noopener">See older versions</a>
-      <button v-if="refused" class="main" @click="addKey">Add a new key</button>
-      <button :disabled="busy" @click="sync">Sync now</button>
-      <template v-if="!refused">
-        <button @click="step = 'key'; view = 'code'">Show the code for another device</button>
-        <button @click="addKey">Use another key</button>
-      </template>
-      <button @click="stopSyncing">Stop syncing on this device</button>
+      <button v-else-if="refused" class="main" @click="addKey">Add a new key</button>
+      <button :class="hasFix ? 'other' : 'main'" :disabled="busy" @click="sync">{{ busy ? 'Syncing...' : 'Sync now' }}</button>
+      <div class="cards">
+        <template v-if="!refused">
+          <button class="thin" @click="step = 'key'; view = 'code'"><strong>Show the code</strong><small>For another device</small></button>
+          <button class="thin" @click="addKey"><strong>Use another key</strong></button>
+        </template>
+        <button class="thin" @click="stopSyncing"><strong>Stop syncing</strong><small>On this device</small></button>
+      </div>
       <p class="hint">Stopping removes the key here. Your games and reviews stay. The key itself works until you delete it on GitHub.</p>
     </div>
 
-    <div v-else-if="!role" class="settings">
+    <div v-else-if="!role" class="rest">
+      <p>Review on any of them, also offline. It is your backup too. You need a GitHub account.</p>
       <button class="main" @click="choose('first')">This is my first device</button>
-      <button @click="choose('next')">I already sync on another device</button>
+      <button class="other" @click="choose('next')">I already sync on another device</button>
     </div>
 
-    <ol v-else class="route">
-      <li v-for="(s, i) in steps" :key="s" :class="{ now: s === step, done: isDone(s) }" :aria-current="s === step ? 'step' : undefined">
-        <span class="square">
-          <svg v-if="isDone(s)" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l5 5L19 7" /></svg>
-          <template v-else>{{ i + 1 }}</template>
-        </span>
-        <div>
-          <!-- A step can be opened again, or skipped by someone who did it before. -->
-          <button v-if="s !== step && (s === 'repo' || s === 'key')" class="title" @click="step = s">{{ TITLES[s] }}</button>
-          <h2 v-else class="title">{{ TITLES[s] }}</h2>
-
-          <template v-if="s === step">
-            <template v-if="s === 'repo'">
-              <p>GitHub opens with everything filled in. Tap "Create repository" there, then come back.</p>
-              <a class="button main" :href="`https://github.com/new?name=${REPO}&visibility=private`" target="_blank" rel="noopener" @click="step = 'key'">Open GitHub</a>
-            </template>
-            <form v-else-if="s === 'key'" @submit.prevent="useKey(pasted)">
-              <p>Choose "Only select repositories" and pick {{ REPO }}. Then generate the key, copy it and paste it here.</p>
-              <a class="button" :class="{ main: !pasted }" :href="newKeyPage" target="_blank" rel="noopener">Open GitHub</a>
-              <label for="sync-key">Key from GitHub</label>
-              <input id="sync-key" v-model="pasted" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="connecting" @paste="onPaste">
-              <button v-if="pasted" class="main" :disabled="connecting">{{ connecting ? 'Checking the key...' : 'Start syncing' }}</button>
-              <p class="hint">The key stays in this browser. AI keys are never sent.</p>
-            </form>
-            <template v-else-if="s === 'other'">
-              <p>This device is ready. If your other device has a camera, it can scan a code. If not, make a second key there.</p>
-              <button class="main" @click="view = 'code'">Show the code</button>
-              <button @click="$emit('close')">Do it later</button>
-            </template>
-            <template v-else-if="s === 'scan'">
-              <p>On your other device, open Sync and show the code.</p>
-              <button class="main" :disabled="connecting" @click="keyProblem = undefined; view = 'scan'">{{ connecting ? 'Checking the key...' : 'Open the camera' }}</button>
-              <button class="link" @click="choose('next', true)">Cannot scan? Use a new key</button>
-            </template>
-            <template v-else-if="scanned">
-              <p>Is <strong>{{ scanned.owner }}</strong> your GitHub account? Your games will be sent there.</p>
-              <button class="main" @click="start(scanned)">Yes, start syncing</button>
-              <button @click="begin()">No, cancel</button>
-            </template>
-            <p v-if="keyProblem && !connecting" class="error" role="alert">{{ problems[keyProblem] }}</p>
+    <ol v-else class="rest">
+      <li v-for="(s, i) in steps" :key="s" :aria-current="s === step ? 'step' : undefined">
+        <!-- A step can be opened again, or skipped by someone who did it before. -->
+        <component :is="s === 'repo' || s === 'key' ? 'button' : 'div'" v-if="s !== step" class="thin" @click="(s === 'repo' || s === 'key') && (step = s)">
+          <strong>{{ i + 1 }}. {{ TITLES[s] }}</strong>
+          <small><svg v-if="isDone(s)" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7" /></svg>{{ isDone(s) ? 'Done' : 'Next' }}</small>
+        </component>
+        <div v-else class="now">
+          <h2 tabindex="-1">{{ steps.length > 1 ? `${i + 1}. ` : '' }}{{ TITLES[s] }}</h2>
+          <template v-if="s === 'repo'">
+            <p>GitHub opens with everything filled in. Tap "Create repository" there, then come back.</p>
+            <a class="button main" :href="`https://github.com/new?name=${REPO}&visibility=private`" target="_blank" rel="noopener" @click="step = 'key'">Open GitHub</a>
           </template>
+          <form v-else-if="s === 'key'" @submit.prevent="useKey(pasted)">
+            <p>Choose "Only select repositories" and pick {{ REPO }}. Then generate the key, copy it and paste it here.</p>
+            <a class="button" :class="pasted ? 'other' : 'main'" :href="newKeyPage" target="_blank" rel="noopener">Open GitHub</a>
+            <label for="sync-key">Key from GitHub</label>
+            <input
+              id="sync-key" v-model="pasted" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" :disabled="connecting"
+              :aria-invalid="!!keyProblem" aria-describedby="key-error" @paste="onPaste"
+            >
+            <p v-if="keyProblem && !connecting" id="key-error" class="error" role="alert">{{ problems[keyProblem] }}</p>
+            <button v-if="pasted" class="main" :disabled="connecting">{{ connecting ? 'Checking the key...' : 'Start syncing' }}</button>
+            <p class="hint">The key stays in this browser. AI keys are never sent.</p>
+          </form>
+          <template v-else-if="s === 'other'">
+            <p>This device is ready. If your other device has a camera, it can scan a code. If not, make a second key there.</p>
+            <button class="main" @click="view = 'code'">Show the code</button>
+            <button class="other" @click="$emit('close')">Do it later</button>
+          </template>
+          <template v-else-if="s === 'scan'">
+            <p>On your other device, open Sync and show the code.</p>
+            <button class="main" :disabled="connecting" @click="keyProblem = undefined; view = 'scan'">{{ connecting ? 'Checking the key...' : 'Open the camera' }}</button>
+            <button class="other" @click="choose('next', true)">Use a new key instead</button>
+          </template>
+          <template v-else-if="scanned">
+            <p>Is <strong>{{ scanned.owner }}</strong> your GitHub account? Your games will be sent there.</p>
+            <button class="main" @click="start(scanned)">Yes, start syncing</button>
+            <button class="other" @click="begin()">No, cancel</button>
+          </template>
+          <p v-if="s !== 'key' && keyProblem && !connecting" class="error" role="alert">{{ problems[keyProblem] }}</p>
         </div>
       </li>
     </ol>
@@ -309,35 +333,38 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.hero, .full { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--work); color: var(--work-text); }
-.hero > :not(.piece) { position: relative; }
-.hero :focus-visible, .full :focus-visible { outline-color: var(--work-text); }
-.back { display: flex; align-items: center; gap: .75rem; height: 3.5rem; margin-left: -.25rem; padding: 0; border: 0; background: none; color: inherit; }
-.back svg, .square svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-h1 { max-width: 12rem; margin-top: 1.25rem; padding: 0; font-size: 2.625rem; text-wrap: balance; }
-.hero p { max-width: 19rem; margin: .75rem 0 0; font-size: 1.0625rem; overflow-wrap: anywhere; text-wrap: pretty; }
-.piece { position: absolute; top: 1.5rem; right: -3rem; width: 11rem; rotate: 8deg; fill: var(--best); stroke: var(--work); pointer-events: none; }
 /* Two rooks: the same games in two places. */
-.second { top: 1rem; right: 4.75rem; width: 6.5rem; rotate: -6deg; fill: var(--work-text); }
-.stopped .piece { top: 0; rotate: 68deg; fill: var(--work-text); }
-.full { min-height: 100dvh; margin-bottom: -1.25rem; }
-.full h1 { max-width: none; margin: .5rem 0 1.25rem; font-size: 2.125rem; }
-.full p { max-width: 26rem; margin: 1rem 0 0; font-size: 1.0625rem; }
-.code { display: block; width: 100%; max-height: 60dvh; border-radius: 16px; background: var(--code-paper); fill: var(--code-ink); }
-.settings { display: grid; gap: .625rem; padding-top: 1.25rem; }
+.rook { right: -1.25rem; width: 9.5rem; color: var(--best); transition: rotate 260ms cubic-bezier(.23, 1, .32, 1); }
+.second { right: 4.25rem; width: 6.5rem; color: var(--work-text); }
+.tilted { rotate: -10deg; }
+.rook.fallen { --wide: 7rem; right: calc(var(--wide) * .22); bottom: calc(var(--wide) * -.2); width: var(--wide); rotate: -84deg; transform-origin: 50% 50%; color: var(--blunder); }
+
+.rest { display: grid; align-content: start; gap: .625rem; margin: 0; padding: 1.25rem 0 .5rem; list-style: none; }
+.now, form, .cards { display: grid; gap: .625rem; }
+li + li .now { padding-top: .625rem; }
+.now { padding-bottom: .625rem; }
+.cards { margin-top: .625rem; }
+h2 { margin: 0; font-size: 1.75rem; text-wrap: balance; outline: none; }
+p { margin: 0 0 .375rem; font-size: 1.0625rem; overflow-wrap: anywhere; text-wrap: pretty; }
+.hint { margin: .375rem 0 0; color: var(--muted); font-size: .9375rem; }
+.main:disabled { opacity: .7; }
+.other { min-height: 56px; border: 0; border-radius: 14px; background: var(--tint); }
+.thin small { display: flex; flex: none; align-items: center; gap: .25rem; }
+.thin svg { width: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+label { margin-top: .625rem; font-size: 1.0625rem; font-weight: 700; }
+input { width: 100%; min-width: 0; min-height: 56px; padding: 0 1rem; border: 2px solid var(--text); border-radius: 16px; background: var(--second); color: var(--on-second); font: 700 1.125rem 'Instrument Sans', system-ui, sans-serif; }
+.error { margin: 0; padding: .5rem .75rem; border-radius: 10px; background: var(--blunder); color: var(--on-blunder); font-size: .9375rem; }
+.frame { padding: .625rem; border-bottom: var(--edge) solid var(--card-edge); border-radius: 16px; background: var(--card); }
+.frame svg { display: block; width: 100%; max-height: 60vh; border-radius: 8px; background: var(--code-paper); fill: var(--code-ink); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.route { margin: 1.25rem 0 0; padding: 0; list-style: none; }
-.route li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: .875rem; padding-bottom: .875rem; }
-.square { display: grid; place-items: center; width: 44px; height: 44px; background: var(--tint); font: 800 1.25rem var(--display); }
-.now .square { background: var(--text); color: var(--page); }
-.done .square { background: var(--best); color: var(--on-best); }
-li > div, form { display: grid; gap: .625rem; }
-.title { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: 500 1.1875rem/44px 'Instrument Sans', system-ui, sans-serif; letter-spacing: 0; text-align: left; }
-.now .title { font-weight: 700; }
-li p, .settings p { margin: 0; text-wrap: pretty; }
-label { font-weight: 700; }
-input { min-height: 52px; min-width: 0; padding: 0 .9rem; border: 2px solid var(--text); border-radius: 12px; background: var(--page); color: inherit; font: inherit; }
-.link { justify-self: start; }
-.hint { color: var(--muted); font-size: .9rem; }
-.error { color: var(--blunder-text); }
+@media (min-width: 900px) {
+  .rook { --wide: min(24rem, 44vh); width: var(--wide); }
+  .rook:not(.fallen) { right: -2.5rem; }
+  .rook.fallen { --wide: min(19rem, 36vh); }
+  .rook.second { right: calc(var(--wide) * .55); width: calc(var(--wide) * .66); }
+  .rest { align-content: center; width: 100%; max-width: 40rem; min-height: 100vh; padding: 2.5rem; }
+  h2 { font-size: 2.25rem; }
+  .frame { max-width: 26rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rook { transition: none; } }
 </style>

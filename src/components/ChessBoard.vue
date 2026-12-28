@@ -69,5 +69,5 @@ watch(() => ({ ...props }), () => board?.set(config()))
 </template>
 
 <style scoped>
-.board { width: 100%; aspect-ratio: 1; }
+.board { width: var(--board-size, 100%); aspect-ratio: 1; }
 </style>

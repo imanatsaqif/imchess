@@ -4,9 +4,10 @@ import { DEMO_PLAYER, demoGames } from '../demo/games'
 import { sideOf, type SavedAnalysis, type SavedGame } from '../domain/library'
 import { parsePgn, type Game } from '../domain/pgn'
 import { dayNumber, nextToReview } from '../domain/review'
+import BigPiece from './BigPiece.vue'
 import GameList from './GameList.vue'
 import GameViewer from './GameViewer.vue'
-import PieceArt from './PieceArt.vue'
+import PageTop from './PageTop.vue'
 
 // Kept in memory only. Never import storage here: the demo must not touch anyone's saved games.
 defineEmits<{ close: [] }>()
@@ -39,29 +40,24 @@ async function close() {
     :review="current.review" :has-next="!!nextGame" @next-game="open(nextGame!, true)"
     @save="keep(current.saved.id, $event)" @close="close"
   />
-  <template v-else>
-    <section class="hero" aria-label="Demo">
-      <PieceArt san="N" class="knight" />
-      <button class="back" @click="$emit('close')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>Leave the demo
-      </button>
-      <h1>Find the better move</h1>
+  <section v-else class="sides" aria-label="Demo">
+    <PageTop title="Find the better move" back="Leave the demo" @back="$emit('close')"><BigPiece kind="knight" class="knight" /></PageTop>
+    <div class="rest">
       <p>These are real games by the person who built this app, already checked for blunders. Pick one and play their side. Nothing you do here is saved.</p>
-    </section>
-    <GameList demo :today="dayNumber(new Date())" :games="games" :username="DEMO_PLAYER" @open="open($event)" />
-  </template>
+      <GameList demo :today="dayNumber(new Date())" :games="games" :username="DEMO_PLAYER" @open="open($event)" />
+    </div>
+  </section>
 </template>
 
 <style scoped>
-.hero { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--work); color: var(--work-text); }
-.hero > :not(.knight) { position: relative; }
-.hero :focus-visible { outline-color: var(--work-text); }
-.back { display: flex; align-items: center; gap: .75rem; height: 3.5rem; margin-left: -.25rem; padding: 0; border: 0; background: none; color: inherit; }
-svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-h1 { max-width: 12rem; margin-top: 2rem; padding: 0; font-size: 3rem; }
-p { max-width: 24rem; margin: 1rem 0 0; font-size: 1.0625rem; text-wrap: pretty; }
-.knight { position: absolute; top: 1rem; right: -4rem; width: 12.5rem; rotate: 8deg; fill: var(--best); stroke: var(--work); pointer-events: none; animation: jump 1.6s .2s both; }
+.knight { right: -1.5rem; width: 12rem; rotate: -10deg; color: var(--best); animation: jump 1.1s .15s both; }
+p { margin: 1.25rem 0 0; font-size: 1.0625rem; text-wrap: pretty; }
 /* A knight's move: two up, a short stop, one across. */
-@keyframes jump { 0%, 10% { translate: 4rem 10rem; animation-timing-function: ease-in-out; } 55%, 65% { translate: 4rem 0; animation-timing-function: ease-in-out; } 100% { translate: 0; } }
+@keyframes jump { 0% { translate: 4rem 12rem; animation-timing-function: cubic-bezier(.23, 1, .32, 1); } 55%, 62% { translate: 4rem 0; animation-timing-function: cubic-bezier(.77, 0, .175, 1); } 100% { translate: 0; } }
 @media (prefers-reduced-motion: reduce) { .knight { animation: none; } }
+@media (min-width: 900px) {
+  .knight { right: -3rem; width: min(30rem, 54vh); }
+  .rest { width: 100%; max-width: 64rem; padding: 2.5rem 2.5rem 0; }
+  p { max-width: 38rem; margin: 0 0 1rem; }
+}
 </style>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Blunder } from '../domain/analysis'
 import { coachPrompt, JSON_FORMAT, readAnswer, type Explanation } from '../domain/coach'
 import type { Played } from '../domain/moves'
 import { AiError, askAi, loadKeys, saveKeys, type AiProblem } from '../services/ai'
 
+/** The optional AI, in a panel over the board. */
 const props = defineProps<{ before: string; played: Played; blunder: Blunder; reason?: string; saved?: Explanation }>()
 const emit = defineEmits<{ explained: [explanation: Explanation] }>()
 
@@ -12,6 +13,7 @@ const state = ref<'idle' | 'keys' | 'asking'>('idle')
 const keys = ref(loadKeys())
 const error = ref('')
 const copied = ref('')
+const dialog = ref<HTMLDialogElement>()
 const stop = new AbortController()
 onBeforeUnmount(() => stop.abort())
 
@@ -22,6 +24,20 @@ const problems: Record<AiProblem, string> = {
   offline: 'The AI did not answer. Check your internet connection and try again.',
   unclear: 'The AI gave an answer that does not fit this position, so it is not shown. Try again.',
   failed: 'The AI service has a problem. Try again later.',
+}
+
+defineExpose({
+  asking: computed(() => state.value === 'asking'),
+  /** Asks at once, unless there is an answer already. */
+  open() {
+    copied.value = ''
+    dialog.value!.showModal()
+    if (!props.saved && state.value === 'idle') explain()
+  },
+})
+
+function close() {
+  dialog.value!.close()
 }
 
 async function explain() {
@@ -56,49 +72,54 @@ async function copy() {
 </script>
 
 <template>
-  <section class="why" aria-label="Explanation">
+  <dialog ref="dialog" class="panel" aria-labelledby="ai-title" @click.self="close">
+    <button class="x" aria-label="Close" @click="close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
     <form v-if="state === 'keys'" @submit.prevent="keep">
-      <p>Explanations come from a free AI service, using your own free key. One key is enough.</p>
-      <label for="gemini">Gemini key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get one</a>)</label>
+      <h2 id="ai-title">Ask an AI why</h2>
+      <p><template v-if="!reason">The app found no reason it can prove for this one. </template>A free AI service can explain it, with your own free key. One key is enough.</p>
+      <div class="label"><label for="gemini">Gemini key</label><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" aria-label="Get a Gemini key">Get one<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg></a></div>
       <input id="gemini" v-model="keys.gemini" type="password" autocomplete="off" spellcheck="false">
-      <label for="openrouter">OpenRouter key, backup (<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">get one</a>)</label>
+      <div class="label"><label for="openrouter">OpenRouter key, backup</label><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener" aria-label="Get an OpenRouter key">Get one<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg></a></div>
       <input id="openrouter" v-model="keys.openrouter" type="password" autocomplete="off" spellcheck="false">
-      <p class="hint">Keys stay in this browser. Only the position and moves are sent, never your name. Google may use what is sent to improve its products.</p>
       <button class="main">Save keys</button>
-      <button type="button" @click="copy">Copy the question instead</button>
-      <p v-if="copied" class="hint" role="status">{{ copied }}</p>
+      <button type="button" class="second" @click="copy">Copy the question instead</button>
+      <p class="hint" role="status">{{ copied }}</p>
+      <p class="hint">Keys stay in this browser. Only the position and moves are sent, never your name. Google may use what is sent to improve its products.</p>
     </form>
 
-    <p v-else-if="state === 'asking'" role="status">Asking the AI. This can take a minute...</p>
+    <div v-else-if="state === 'asking'" role="status">
+      <h2 id="ai-title">Asking the AI...</h2>
+      <p>This can take a minute. You can close this and go on, as long as you stay on this blunder.</p>
+    </div>
 
     <template v-else>
+      <h2 id="ai-title">{{ saved ? 'What the AI says' : 'No answer yet' }}</h2>
       <dl v-if="saved">
         <dt>Why your move was bad</dt><dd>{{ saved.bad }}</dd>
         <dt>Why the best move works</dt><dd>{{ saved.good }}</dd>
         <dt>Ask yourself next time</dt><dd>{{ saved.habit }}</dd>
       </dl>
-      <button v-else class="explain" @click="explain">Ask the AI for more</button>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-if="saved" class="hint">Written by {{ saved.model }}, an AI. It can be wrong.</p>
-      <button v-if="saved || error" class="link" @click="state = 'keys'">AI keys</button>
+      <button v-else class="main" @click="explain">Ask again</button>
+      <button class="second" @click="state = 'keys'">AI keys</button>
     </template>
-  </section>
+  </dialog>
 </template>
 
 <style scoped>
-.why { margin: .75rem 0; }
-p { margin: 0 0 .5rem; }
-dl { margin: 0 0 .5rem; padding: 1rem; border-radius: 16px; background: var(--tint); }
-dt { font-weight: 700; }
-dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
-dd:last-child { margin-bottom: 0; }
-form { padding: 1rem; border-radius: 16px; background: var(--tint); }
-label { display: block; }
-a { color: var(--text); }
-input { width: 100%; min-height: 48px; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 2px solid var(--text); border-radius: 12px; background: var(--page); color: inherit; font: inherit; }
-form button { width: 100%; margin-top: .25rem; }
-.explain { width: 100%; }
-.hint { color: var(--muted); font-size: .9rem; }
-.error { color: var(--blunder-text); }
-.link { padding: 0 .25rem; border: 0; background: none; text-decoration: underline; }
+.panel { --soft: var(--tint); font-weight: 500; }
+h2 { margin: .5rem 3rem .75rem 0; font-size: 1.75rem; }
+p { margin: 0 0 1rem; text-wrap: pretty; }
+.main, .second { width: 100%; margin-bottom: .625rem; }
+dl { margin: 0 0 .75rem; }
+dt { font: 800 1.25rem/1.1 var(--display); letter-spacing: -.035em; }
+dd { margin: .25rem 0 1.25rem; overflow-wrap: anywhere; }
+.label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 700; }
+a { display: flex; align-items: center; gap: .25rem; min-height: 44px; color: var(--text); text-decoration: none; white-space: nowrap; }
+a .icon { width: 20px; }
+input { width: 100%; min-height: 56px; margin-bottom: .75rem; padding: 0 1rem; border: 2px solid var(--text); border-radius: 16px; background: var(--page); color: inherit; caret-color: currentColor; font: 700 1.125rem 'Instrument Sans', system-ui, sans-serif; }
+.hint { margin-bottom: .75rem; color: var(--muted); font-size: .9375rem; }
+.hint:empty { display: none; }
+.error { padding: .75rem 1rem; border-radius: 10px; background: var(--blunder); color: var(--on-blunder); }
 </style>

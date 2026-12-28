@@ -140,7 +140,7 @@ async function reload() {
     games.value = await loadGames()
   } catch {
     games.value ??= []
-    storageError.value = 'This browser is not letting the app read saved games. You can still paste a game, but it may not be kept.'
+    storageError.value = 'This browser does not let the app read saved games. You can paste a game, but it may not be kept.'
   }
 }
 
@@ -183,7 +183,7 @@ async function keepAnalysis(saved: SavedGame, analysis: SavedAnalysis) {
     await saveAnalysis(saved, analysis)
     storageError.value = ''
   } catch {
-    storageError.value = 'The result could not be saved on this device. It is lost when you leave this screen.'
+    storageError.value = 'The result could not be saved. It is lost when you leave this screen.'
   }
 }
 
@@ -335,6 +335,8 @@ onMounted(async () => {
 
 <style scoped>
 .storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--blunder); color: var(--on-blunder); }
+/* On a board screen it lies over the name in the header, between the two buttons, so the board stays where it is. */
+.storage-error:has(~ .board-screen) { position: absolute; z-index: 1; display: grid; align-items: center; width: calc(min(100vw, 32rem) - 8rem); min-height: 2.875rem; margin: 0 0 0 2.25rem; padding: 0 .625rem; border-radius: 0 0 12px 12px; font-size: .8125rem; font-weight: 700; line-height: 1.15; }
 .page { position: relative; }
 .dots { position: absolute; top: .5rem; right: -.625rem; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; color: var(--home-text); fill: currentColor; }
 .dots svg { width: 26px; }
@@ -344,6 +346,7 @@ onMounted(async () => {
   .page { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .page > .hero { grid-row: 1 / 3; }
   .page > :not(.hero, .dots, dialog) { grid-column: 2; width: 100%; max-width: 64rem; padding-inline: 2.5rem; }
+  .storage-error:has(~ .board-screen) { width: calc(var(--side) - 8rem); min-height: 3.75rem; margin-left: 3.5rem; font-size: 1rem; }
   .dots { position: fixed; top: .875rem; right: auto; left: calc(var(--side) - 4.25rem); }
 }
 </style>
