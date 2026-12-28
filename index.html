@@ -3,14 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#ffc21a">
+<script>
+  // Sets the colours before the first paint, so the wrong mode never flashes. The choice is saved by src/services/mode.ts.
+  {
+    let mode
+    try { mode = localStorage.getItem('imchess-mode') } catch {}
+    const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+    // The --home colour, for the bar above the page.
+    if (dark) document.querySelector('[name=theme-color]').content = '#8784c2'
+  }
+</script>
+<style>[data-mode=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}</style>
 <meta name="robots" content="noindex">
 <title>imChess</title>
 <link rel="icon" href="./icon.svg">
 <link rel="manifest" href="./manifest.webmanifest">
-  <script type="module" crossorigin src="./assets/index-BW5eebt5.js"></script>
+  <script type="module" crossorigin src="./assets/index-B1JoL3qL.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/engine-2793NFtH.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BsKwvivu.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-mzuJrKVj.css">
 </head>
 <body>
 <div id="app"></div>
