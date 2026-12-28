@@ -32,13 +32,13 @@ function submit() {
       :aria-invalid="!!error" aria-describedby="pgn-error" @input="error = ''"
     />
     <p id="pgn-error" class="error" role="alert">{{ error }}</p>
-    <button>Open game</button>
+    <button class="main">Open game</button>
   </form>
 </template>
 
 <style scoped>
 label { display: block; margin-bottom: .5rem; }
-textarea { width: 100%; padding: .75rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: inherit; font: 16px/1.4 ui-monospace, monospace; resize: vertical; }
-.error { min-height: 1.5rem; margin: .25rem 0 .75rem; color: var(--pink-text); }
+textarea { width: 100%; padding: .75rem; border: 2px solid var(--text); border-radius: 12px; background: var(--page); color: inherit; font: 16px/1.4 ui-monospace, monospace; resize: vertical; }
+.error { min-height: 1.5rem; margin: .25rem 0 .75rem; color: var(--blunder-text); }
 button { width: 100%; }
 </style>

@@ -23,12 +23,13 @@ const DETAILS: Record<Piece, string> = {
   P: '',
 }
 
-/** Makes the drawings available to the board's styles as --white-king, --black-pawn and so on. */
+/** Makes the drawings available to the board's styles as --white-king, --black-pawn and so on, in the colour of --piece. */
 export function installPieces() {
-  for (const [color, fill] of [['white', '#fff'], ['black', '#0a0a0a']]) {
+  const dark = getComputedStyle(document.documentElement).getPropertyValue('--piece')
+  for (const [color, fill] of [['white', '#fff'], ['black', dark]]) {
     for (const piece of Object.keys(PIECES) as Piece[]) {
       const shapes = PIECES[piece].map((d) => `<path d="${d}"/>`).join('') + (color === 'black' ? `<path d="${DETAILS[piece]}" fill="none" stroke="#fff" stroke-width="1.3"/>` : '')
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" fill="${fill}" stroke="#0a0a0a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shapes}</svg>`
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" fill="${fill}" stroke="${dark}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shapes}</svg>`
       document.documentElement.style.setProperty(`--${color}-${NAMES[piece]}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`)
     }
   }

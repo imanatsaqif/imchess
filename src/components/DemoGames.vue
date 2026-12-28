@@ -3,7 +3,7 @@ import { computed, nextTick, shallowRef } from 'vue'
 import { DEMO_PLAYER, demoGames } from '../demo/games'
 import { sideOf, type SavedAnalysis, type SavedGame } from '../domain/library'
 import { parsePgn, type Game } from '../domain/pgn'
-import { nextToReview } from '../domain/review'
+import { dayNumber, nextToReview } from '../domain/review'
 import GameList from './GameList.vue'
 import GameViewer from './GameViewer.vue'
 import PieceArt from './PieceArt.vue'
@@ -48,19 +48,19 @@ async function close() {
       <h1>Find the better move</h1>
       <p>These are real games by the person who built this app, already checked for blunders. Pick one and play their side. Nothing you do here is saved.</p>
     </section>
-    <GameList demo :games="games" :username="DEMO_PLAYER" @open="open($event)" />
+    <GameList demo :today="dayNumber(new Date())" :games="games" :username="DEMO_PLAYER" @open="open($event)" />
   </template>
 </template>
 
 <style scoped>
-.hero { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
+.hero { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--work); color: var(--work-text); }
 .hero > :not(.knight) { position: relative; }
-.hero :focus-visible { outline-color: #fff; }
+.hero :focus-visible { outline-color: var(--work-text); }
 .back { display: flex; align-items: center; gap: .75rem; height: 3.5rem; margin-left: -.25rem; padding: 0; border: 0; background: none; color: inherit; }
 svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 h1 { max-width: 12rem; margin-top: 2rem; padding: 0; font-size: 3rem; }
 p { max-width: 24rem; margin: 1rem 0 0; font-size: 1.0625rem; text-wrap: pretty; }
-.knight { position: absolute; top: 1rem; right: -4rem; width: 12.5rem; rotate: 8deg; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: jump 1.6s .2s both; }
+.knight { position: absolute; top: 1rem; right: -4rem; width: 12.5rem; rotate: 8deg; fill: var(--best); stroke: var(--work); pointer-events: none; animation: jump 1.6s .2s both; }
 /* A knight's move: two up, a short stop, one across. */
 @keyframes jump { 0%, 10% { translate: 4rem 10rem; animation-timing-function: ease-in-out; } 55%, 65% { translate: 4rem 0; animation-timing-function: ease-in-out; } 100% { translate: 0; } }
 @media (prefers-reduced-motion: reduce) { .knight { animation: none; } }

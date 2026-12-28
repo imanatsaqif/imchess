@@ -349,16 +349,15 @@ function goNext() {
 </template>
 
 <style scoped>
-.screen { --stage: var(--bg); display: flex; flex-direction: column; min-height: 100dvh; margin: 0 -1.25rem -1.25rem; background: var(--stage); transition: background-color .25s ease-out; }
-/* The whole screen shows the state: black while thinking, black again with lime for the better move, pink for a wrong guess and the punishment, white for reading why. */
-.asking { --stage: var(--ink); color: #fff; }
-.wrong, .punishment { --stage: var(--pink); }
-.punishment { color: #fff; }
-.punishment :focus-visible { outline-color: #fff; }
-.best { --stage: var(--ink); color: #fff; }
-.best h1 { color: var(--lime); }
-.best :focus-visible { outline-color: #fff; }
-.asking :focus-visible { outline-color: #fff; }
+.screen { --stage: var(--page); display: flex; flex-direction: column; min-height: 100dvh; margin: 0 -1.25rem -1.25rem; background: var(--stage); transition: background-color .25s ease-out; }
+/* The whole screen shows the state: dark while thinking, dark again with gold for the better move, red for a wrong guess and the punishment, the page colour for reading why. */
+.asking { --stage: var(--work); color: var(--work-text); }
+.wrong, .punishment { --stage: var(--blunder); color: var(--on-blunder); }
+.punishment :focus-visible { outline-color: currentColor; }
+.best { --stage: var(--work); color: var(--work-text); }
+.best h1 { color: var(--best); }
+.best :focus-visible { outline-color: currentColor; }
+.asking :focus-visible { outline-color: currentColor; }
 header { position: relative; z-index: 1; display: flex; align-items: center; gap: .25rem; height: 3.5rem; padding: 0 1.25rem 0 .5rem; font-weight: 700; }
 .back { flex: none; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; color: inherit; }
 .back svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -368,7 +367,7 @@ header { position: relative; z-index: 1; display: flex; align-items: center; gap
 .say { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 7rem; padding: 0 1.25rem 1rem; overflow: hidden; }
 .say > div { position: relative; max-width: 15.5rem; }
 h1 { padding: 0; font-size: 2rem; line-height: 1.05; text-wrap: balance; }
-h1 span { color: var(--pink-on-ink); }
+h1 span { color: var(--blunder-light); }
 .big { display: flex; align-items: center; gap: .15em; font-size: 3.5rem; line-height: 1; white-space: nowrap; }
 /* Two percentages need more room than one move. */
 .big:has(.drop) { font-size: 3rem; }
@@ -384,15 +383,15 @@ h1 span { color: var(--pink-on-ink); }
 .steps svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .line { position: relative; flex: 1; min-width: 0; display: flex; gap: .25rem; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; list-style: none; }
 .line button { min-height: 44px; padding: 0 .5rem; border: 0; background: none; color: inherit; font: 700 .9375rem 'Source Code Pro', ui-monospace, monospace; white-space: nowrap; }
-.line button[aria-current] { background: #fff; color: var(--ink); }
+.line button[aria-current] { background: var(--second); color: var(--on-second); }
 .say p { margin: .5rem 0 0; font-size: 1.0625rem; }
 /* Never taller than the room the header, the text and the buttons leave (19rem). In steps of 8 pixels, as the board library draws it. */
 .board { flex: none; width: round(down, clamp(15rem, 100dvh - 19rem, 100%), 8px); margin: 0 auto; }
-.wrong .board, .punishment .board, .why .board { --mark: rgb(217 0 89 / .45); }
+.wrong .board, .punishment .board, .why .board { --mark: var(--blunder-faint); }
 /* The blundered piece, knocked over. */
-.piece { position: absolute; right: -2rem; bottom: -1.25rem; width: 11.5rem; rotate: -68deg; fill: var(--pink); stroke: var(--stage); animation: topple .7s cubic-bezier(.3, 0, .2, 1); }
-.wrong .piece, .punishment .piece { fill: var(--ink); }
-.best .piece { fill: var(--lime); }
+.piece { position: absolute; right: -2rem; bottom: -1.25rem; width: 11.5rem; rotate: -68deg; fill: var(--blunder); stroke: var(--stage); animation: topple .7s cubic-bezier(.3, 0, .2, 1); }
+.wrong .piece, .punishment .piece { fill: var(--work); }
+.best .piece { fill: var(--best); }
 .piece.standing { right: -2.5rem; bottom: auto; top: -.5rem; rotate: 8deg; animation: arrive .7s cubic-bezier(.3, .3, .2, 1); }
 @keyframes arrive { from { translate: 5rem -2rem; } }
 @keyframes topple { from { rotate: 0deg; translate: 0 -1rem; } 70% { rotate: -74deg; } }

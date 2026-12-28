@@ -53,20 +53,20 @@ const rows = computed(() => props.tomorrow.flatMap(({ saved, blunder: { ply } })
 
 <style scoped>
 .end { display: flex; flex-direction: column; min-height: 100dvh; margin: 0 -1.25rem -1.25rem; }
-.top { position: relative; display: flex; align-items: flex-end; min-height: 17rem; padding: 1.25rem; overflow: hidden; background: var(--ink); color: #fff; }
-.perfect .top { background: var(--lime); color: var(--ink); }
+.top { position: relative; display: flex; align-items: flex-end; min-height: 17rem; padding: 1.25rem; overflow: hidden; background: var(--work); color: var(--work-text); }
+.perfect .top { background: var(--best); color: var(--on-best); }
 h1 { position: relative; max-width: 15rem; padding: 0; font-size: 2rem; line-height: 1.05; text-wrap: balance; }
 .score { display: block; width: max-content; margin: 0 0 .75rem -.04em; font-size: 6.5rem; line-height: .9; }
 .score.long { font-size: 4.5rem; }
 .score small { font-size: .4em; letter-spacing: -.02em; }
-.piece { position: absolute; top: 1rem; right: -4rem; width: 16rem; rotate: 8deg; fill: #fff; stroke: var(--ink); animation: step 1s cubic-bezier(.4, 0, .2, 1); }
-.perfect .piece { fill: var(--ink); stroke: var(--lime); }
+.piece { position: absolute; top: 1rem; right: -4rem; width: 16rem; rotate: 8deg; fill: var(--work-text); stroke: var(--work); animation: step 1s cubic-bezier(.4, 0, .2, 1); }
+.perfect .piece { fill: var(--on-best); stroke: var(--best); }
 /* One board square for each puzzle: standing if solved on the first try, fallen if not. */
-.rank { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 2px; margin: 0; padding: 2px 0; background: var(--ink); list-style: none; }
-.rank li { display: grid; place-items: center; height: 3.25rem; overflow: hidden; background: var(--lime); animation: show .3s calc(.2s + var(--i) * min(70ms, .8s / var(--total))) ease-out backwards; }
-.rank li.missed { background: var(--pink); }
-.rank svg { width: min(2.5rem, 100%); fill: var(--ink); stroke: var(--lime); }
-.rank .missed svg { stroke: var(--pink); rotate: -68deg; }
+.rank { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 2px; margin: 0; padding: 2px 0; background: var(--work); list-style: none; }
+.rank li { display: grid; place-items: center; height: 3.25rem; overflow: hidden; background: var(--best); animation: show .3s calc(.2s + var(--i) * min(70ms, .8s / var(--total))) ease-out backwards; }
+.rank li.missed { background: var(--blunder); }
+.rank svg { width: min(2.5rem, 100%); fill: var(--on-best); stroke: var(--best); }
+.rank .missed svg { stroke: var(--blunder); rotate: -68deg; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tomorrow { flex: 1; padding: 1.5rem 1.25rem .5rem; }
 h2 { margin: 0; }
@@ -74,9 +74,9 @@ h2 { margin: 0; }
 .tomorrow ul { margin: .5rem 0 0; padding: 0; list-style: none; }
 .tomorrow li { display: flex; align-items: center; gap: 1rem; min-height: 3rem; border-top: 1px solid var(--line); }
 .tomorrow li:first-child { border: 0; }
-b { flex: 0 0 4.5rem; color: var(--pink-text); font-family: 'Source Code Pro', ui-monospace, monospace; }
+b { flex: 0 0 4.5rem; color: var(--blunder-text); font-family: 'Source Code Pro', ui-monospace, monospace; }
 .tomorrow li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.actions { position: sticky; bottom: 0; padding: .625rem 1.25rem 1.125rem; background: var(--bg); }
+.actions { position: sticky; bottom: 0; padding: .625rem 1.25rem 1.125rem; background: var(--page); }
 .actions .main { width: 100%; }
 @keyframes step { from { translate: 0 5rem; } }
 @keyframes show { from { transform: scaleY(0); } }

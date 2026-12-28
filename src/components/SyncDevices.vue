@@ -5,7 +5,7 @@ import { checkKey, DeviceError, forgetAccess, keepAccess, loadAccess, REPO, sync
 import PieceArt from './PieceArt.vue'
 import ScanCode from './ScanCode.vue'
 
-/** Stays mounted while closed, so syncing goes on. Home shows the link and any problem. */
+/** Stays mounted while closed, so syncing goes on. Home shows its state in the menu, and any problem. */
 const props = defineProps<{ username: string; open: boolean }>()
 const emit = defineEmits<{ /** Something arrived from the other device. */ synced: [username: string]; close: [] }>()
 
@@ -95,7 +95,7 @@ async function run() {
   } while (again && access.value)
   busy.value = false
 }
-defineExpose({ sync, label, stopped })
+defineExpose({ sync, label, stopped, active: computed(() => !!access.value) })
 
 function cancelCheck() {
   attempt++
@@ -309,35 +309,35 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.hero, .full { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
+.hero, .full { position: relative; margin: 0 -1.25rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--work); color: var(--work-text); }
 .hero > :not(.piece) { position: relative; }
-.hero :focus-visible, .full :focus-visible { outline-color: #fff; }
+.hero :focus-visible, .full :focus-visible { outline-color: var(--work-text); }
 .back { display: flex; align-items: center; gap: .75rem; height: 3.5rem; margin-left: -.25rem; padding: 0; border: 0; background: none; color: inherit; }
 .back svg, .square svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 h1 { max-width: 12rem; margin-top: 1.25rem; padding: 0; font-size: 2.625rem; text-wrap: balance; }
 .hero p { max-width: 19rem; margin: .75rem 0 0; font-size: 1.0625rem; overflow-wrap: anywhere; text-wrap: pretty; }
-.piece { position: absolute; top: 1.5rem; right: -3rem; width: 11rem; rotate: 8deg; fill: var(--lime); stroke: var(--ink); pointer-events: none; }
+.piece { position: absolute; top: 1.5rem; right: -3rem; width: 11rem; rotate: 8deg; fill: var(--best); stroke: var(--work); pointer-events: none; }
 /* Two rooks: the same games in two places. */
-.second { top: 1rem; right: 4.75rem; width: 6.5rem; rotate: -6deg; fill: #fff; }
-.stopped .piece { top: 0; rotate: 68deg; fill: #fff; }
+.second { top: 1rem; right: 4.75rem; width: 6.5rem; rotate: -6deg; fill: var(--work-text); }
+.stopped .piece { top: 0; rotate: 68deg; fill: var(--work-text); }
 .full { min-height: 100dvh; margin-bottom: -1.25rem; }
 .full h1 { max-width: none; margin: .5rem 0 1.25rem; font-size: 2.125rem; }
 .full p { max-width: 26rem; margin: 1rem 0 0; font-size: 1.0625rem; }
-.code { display: block; width: 100%; max-height: 60dvh; border-radius: 16px; background: #fff; fill: #000; }
+.code { display: block; width: 100%; max-height: 60dvh; border-radius: 16px; background: var(--code-paper); fill: var(--code-ink); }
 .settings { display: grid; gap: .625rem; padding-top: 1.25rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .route { margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .route li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: .875rem; padding-bottom: .875rem; }
 .square { display: grid; place-items: center; width: 44px; height: 44px; background: var(--tint); font: 800 1.25rem var(--display); }
-.now .square { background: var(--ink); color: #fff; }
-.done .square { background: var(--lime); }
+.now .square { background: var(--text); color: var(--page); }
+.done .square { background: var(--best); color: var(--on-best); }
 li > div, form { display: grid; gap: .625rem; }
 .title { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: 500 1.1875rem/44px 'Instrument Sans', system-ui, sans-serif; letter-spacing: 0; text-align: left; }
 .now .title { font-weight: 700; }
 li p, .settings p { margin: 0; text-wrap: pretty; }
 label { font-weight: 700; }
-input { min-height: 52px; min-width: 0; padding: 0 .9rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: inherit; font: inherit; }
+input { min-height: 52px; min-width: 0; padding: 0 .9rem; border: 2px solid var(--text); border-radius: 12px; background: var(--page); color: inherit; font: inherit; }
 .link { justify-self: start; }
 .hint { color: var(--muted); font-size: .9rem; }
-.error { color: var(--pink-text); }
+.error { color: var(--blunder-text); }
 </style>

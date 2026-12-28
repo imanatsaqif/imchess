@@ -1,24 +1,26 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { checkable, isUnchecked, listGames, sideOf, toSavedGame, type SavedAnalysis, type SavedGame } from './domain/library'
 import type { MoveMade } from './domain/log'
 import { parsePgn, type Game } from './domain/pgn'
 import { dayNumber, findNew, findPuzzles, inDays, nextToReview, type Puzzle } from './domain/review'
 import { createAutoCheck } from './services/autoCheck'
+import { createGetGames, type GetProblem } from './services/getGames'
+import { isDark } from './services/mode'
 import { applyUpdate, updateReady } from './services/update'
 import { addGames, loadGames, saveAnalysis } from './storage/games'
 import { logMove } from './storage/log'
-import CheckGames from './components/CheckGames.vue'
 import DemoGames from './components/DemoGames.vue'
+import FirstSteps from './components/FirstSteps.vue'
 import GameList from './components/GameList.vue'
 import GameViewer from './components/GameViewer.vue'
-import PasteGame from './components/PasteGame.vue'
-import PawnLogo from './components/PawnLogo.vue'
-import PieceArt from './components/PieceArt.vue'
+import HomeHero from './components/HomeHero.vue'
+import HomeMenu, { type MenuView } from './components/HomeMenu.vue'
+import HomeMessage, { type Message } from './components/HomeMessage.vue'
+import NameForm from './components/NameForm.vue'
 import PuzzleSession from './components/PuzzleSession.vue'
 import SessionEnd, { type Result } from './components/SessionEnd.vue'
 import SyncDevices from './components/SyncDevices.vue'
-import SyncGames from './components/SyncGames.vue'
 
 const NAME_KEY = 'imchess-username'
 const PRACTISED_KEY = 'imchess-practised'
@@ -32,24 +34,106 @@ const nextGame = computed(() => current.value && nextToReview(listed.value, curr
 const today = ref(dayNumber(new Date()))
 const puzzles = computed(() => findPuzzles(listed.value, username.value, today.value))
 const fresh = computed(() => findNew(listed.value, username.value))
-const freshLabel = computed(() => (fresh.value.length === 1 ? 'Review 1 new blunder' : `Review ${fresh.value.length} new blunders`))
 const toCheck = computed(() => checkable(games.value ?? [], username.value))
 /** The puzzles being practised, fixed at the start so solving one does not shift the rest. */
 const session = shallowRef<{ puzzles: Puzzle[]; fresh: boolean }>()
 const results = shallowRef<Result[]>()
 /** The last day a round of puzzles was finished. */
 const practisedOn = ref(0)
-const earned = computed(() => practisedOn.value === today.value && !puzzles.value.due.length)
-const dueGames = computed(() => new Set(puzzles.value.due.map((p) => p.saved.id)).size)
-const sync = ref<InstanceType<typeof SyncGames>>()
+const earned = computed(() => practisedOn.value === today.value && !puzzles.value.due.length && !!listed.value.length)
+const hero = ref<InstanceType<typeof HomeHero>>()
+const menu = ref<InstanceType<typeof HomeMenu>>()
 const devices = ref<InstanceType<typeof SyncDevices>>()
-const pasting = ref(false)
 const demo = ref(false)
 const syncing = ref(false)
 const storageError = ref('')
 const logError = ref('')
+const home = computed(() => !current.value && !session.value && !demo.value && !syncing.value)
 let listScroll = 0
 const { on: checking, busy: checkBusy, part: checkPart, failed: checkFailed, problem: checkProblem, ...checker } = createAutoCheck(() => username.value, reload, () => devices.value?.sync())
+
+const { busy: getting, news, get } = createGetGames(() => knownUrls.value, onGot)
+/** Tapping the app's icon often resumes it instead of opening it. */
+const GET_AGAIN = 30 * 60_000
+let gotAt = 0
+const nameError = ref('')
+const getProblem = ref<GetProblem>()
+
+/** Without being asked, so only new games are worth a word. */
+async function getQuietly() {
+  if (!username.value || !home.value || Date.now() - gotAt < GET_AGAIN) return
+  if (!(await get(username.value, true))) gotAt = Date.now()
+}
+
+async function getNew() {
+  if (!username.value) return openMenu('name')
+  getProblem.value = undefined
+  getProblem.value = await get(username.value)
+  offer()
+}
+
+async function getFor(name: string) {
+  nameError.value = ''
+  getProblem.value = undefined
+  const problem = await get(name)
+  // Part of the games may have arrived, and then the form is gone.
+  if (problem && listed.value.length && !menu.value!.isOpen()) getProblem.value = problem
+  else if (problem) nameError.value = problem.text
+  else if (!listed.value.length) nameError.value = 'No finished games found for this name.'
+  else menu.value!.close()
+  offer()
+}
+
+/** After each month of games, and at the end. */
+async function onGot(name: string, added: number) {
+  // Set before the list reloads, because the list hides games of other usernames.
+  setUsername(name)
+  if (!added) return
+  await reload()
+  checker.wake()
+  devices.value?.sync()
+}
+
+const checked = computed(() => toCheck.value.filter((g) => !isUnchecked(g, username.value)).length)
+const unchecked = computed(() => toCheck.value.length - checked.value)
+const notChecked = computed(() => checking.value && !checkBusy.value && !checkProblem.value ? Math.min(checkFailed.value, unchecked.value) : 0)
+const progress = computed(() => {
+  if (!checking.value || !unchecked.value || checkProblem.value || notChecked.value) return ''
+  // This tab does not see the progress of another one.
+  return checkBusy.value ? `Checking ${checked.value} of ${toCheck.value.length}` : 'Another tab is checking'
+})
+const checkState = computed(() => {
+  if (!checking.value) return 'Off'
+  if (checkProblem.value) return 'Stopped'
+  return !toCheck.value.length || notChecked.value ? 'On' : unchecked.value ? `On, ${checked.value} of ${toCheck.value.length}` : 'On, all games checked'
+})
+
+/** Offers wait until Home opens or the owner taps something, so the list never moves by itself. Problems show at once. */
+const offers = ref({ check: false, update: false })
+const offer = () => { offers.value = { check: !checking.value && unchecked.value > 0, update: updateReady.value } }
+// Right after the start is early enough.
+watch(updateReady, () => { if (performance.now() < 3000) offer() })
+
+const countGames = (n: number) => (n === 1 ? '1 game' : `${n} games`)
+/** The one message on Home, the most important first. */
+const message = computed<Message | undefined>(() => {
+  if (storageError.value) return { title: "Your games can't be saved", text: storageError.value, bad: true }
+  if (getProblem.value) {
+    const { text, name } = getProblem.value
+    return { title: 'Could not get new games', text, bad: true, button: name ? 'Change' : 'Try again', act: name ? () => openMenu('name') : getNew }
+  }
+  if (devices.value?.stopped) return { title: 'Sync stopped', text: devices.value.stopped, bad: true, button: 'Fix', act: openSync }
+  if (checking.value && checkProblem.value) {
+    const text = checkProblem.value === 'storage' ? 'The results could not be saved. This device may be out of space.' : 'The engine did not work. Finished games are saved.'
+    return { title: 'Checking stopped', text, bad: true, button: 'Try again', act: checker.start }
+  }
+  if (notChecked.value) return { title: `${countGames(notChecked.value)} could not be checked`, bad: true, button: 'Try again', act: checker.start }
+  if (offers.value.check && !checking.value && unchecked.value) return { title: `${countGames(unchecked.value)} not checked`, text: 'A computer is much faster than a phone.', button: 'Check', act: checker.start }
+  if (offers.value.update && updateReady.value) return { title: 'New version ready', button: 'Update', act: applyUpdate }
+  return undefined
+})
+
+const openMenu = (view?: MenuView) => menu.value!.open(view)
 
 async function reload() {
   try {
@@ -114,6 +198,7 @@ async function keepMove(gameId: string, move: MoveMade) {
 
 function practise(puzzles: Puzzle[], fresh = false) {
   listScroll = window.scrollY
+  hero.value?.leave()
   session.value = { puzzles, fresh }
   window.scrollTo(0, 0)
 }
@@ -142,13 +227,21 @@ function openSync() {
 }
 
 async function close() {
+  const finished = !!results.value
+  hero.value?.stop()
   demo.value = false
   syncing.value = false
   current.value = undefined
   session.value = undefined
   results.value = undefined
   logError.value = ''
+  news.value = ''
+  getProblem.value = undefined
+  offer()
   checkDay()
+  // Before the first paint of Home, so the queen is not there already.
+  await nextTick()
+  if (finished && earned.value) hero.value?.crown()
   await reload()
   devices.value?.sync()
   await nextTick()
@@ -168,32 +261,42 @@ function onSynced(name: string) {
   checker.wake()
 }
 
-function onNewGames() {
-  reload()
-  checker.wake()
-  devices.value?.sync()
-}
+// The bar above the page has the colour of the screen's top.
+watchEffect(() => {
+  void isDark.value // Runs this again when the mode changes.
+  document.querySelector<HTMLMetaElement>('[name=theme-color]')!.content = getComputedStyle(document.documentElement).getPropertyValue(home.value ? '--home' : '--work')
+})
 
 /** The app can stay open past midnight. */
 function checkDay() {
   today.value = dayNumber(new Date())
 }
 
-onBeforeUnmount(() => { document.removeEventListener('visibilitychange', checkDay); checker.dispose() })
-onMounted(() => {
-  document.addEventListener('visibilitychange', checkDay)
+function onVisible() {
+  checkDay()
+  if (document.hidden || !home.value) return
+  offer()
+  getQuietly()
+}
+
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisible); checker.dispose() })
+onMounted(async () => {
+  document.addEventListener('visibilitychange', onVisible)
   try {
     username.value = localStorage.getItem(NAME_KEY) ?? ''
     practisedOn.value = Number(localStorage.getItem(PRACTISED_KEY))
   } catch { /* Storage blocked: start empty. */ }
-  reload()
   checker.wake()
+  await reload()
+  offer()
+  // After reading what is stored, so only new games are saved.
+  getQuietly()
 })
 </script>
 
 <template>
-  <main>
-    <p v-if="(storageError || logError) && !demo" class="storage-error" role="alert">{{ storageError || logError }}</p>
+  <main :class="{ home }">
+    <p v-if="(storageError || logError) && !demo && !home" class="storage-error" role="alert">{{ storageError || logError }}</p>
     <DemoGames v-if="demo" @close="close" />
     <GameViewer
       v-else-if="current" :key="current.saved.id"
@@ -207,100 +310,40 @@ onMounted(() => {
     />
     <PuzzleSession v-else-if="session" :puzzles="session.puzzles" :fresh="session.fresh" @save="keepAnalysis" @tried="keepMove" @finish="finish" @close="close" />
     <!-- Hidden, not removed, so a sync keeps running while a game is open. -->
-    <div v-show="!current && !session && !demo && !syncing">
-      <section class="hero" aria-label="Puzzles">
-        <h1 class="logo" aria-label="imChess"><PawnLogo />mChess</h1>
-        <template v-if="games">
-          <!-- The pawn stops one step short, and becomes a queen on a day its puzzles were all done. -->
-          <div class="walker" :class="earned ? 'promoted' : puzzles.due.length || puzzles.next ? 'walking' : 'waiting'" :data-digits="puzzles.due.length ? String(puzzles.due.length).length : undefined"><PawnLogo class="pawn" /></div>
-          <PieceArt v-if="earned" san="Q" class="queen" />
-          <template v-if="puzzles.due.length">
-            <h2><span class="count" :data-digits="String(puzzles.due.length).length">{{ puzzles.due.length }}</span> {{ puzzles.due.length === 1 ? 'puzzle due' : 'puzzles due' }}</h2>
-            <p>From blunders in {{ dueGames }} of your games.</p>
-            <button class="main" @click="practise(puzzles.due)">{{ puzzles.due.length === 1 ? 'Solve 1 puzzle' : `Solve ${puzzles.due.length} puzzles` }}</button>
-            <button v-if="fresh.length" class="second" @click="practise(fresh, true)">{{ freshLabel }}</button>
-          </template>
-          <template v-else>
-            <h2 class="words" :class="{ stacked: listed.length }">{{ puzzles.next ? 'Done for today' : listed.length ? 'No puzzles due' : 'Learn from your blunders' }}</h2>
-            <p v-if="puzzles.next">The next puzzle comes {{ inDays(puzzles.next - today) }}.</p>
-            <p v-else>The blunders you miss in a review come back here as puzzles.</p>
-            <button v-if="fresh.length" class="main" @click="practise(fresh, true)">{{ freshLabel }}</button>
-            <button v-else-if="username" class="main" :disabled="sync?.busy" @click="sync?.refresh()">Get new games</button>
-            <button v-if="!listed.length" class="demo" @click="openDemo">Try the demo</button>
-          </template>
-        </template>
-      </section>
-      <p v-if="updateReady" class="update" role="status">A new version is ready. <button type="button" class="link" :disabled="sync?.busy" @click="applyUpdate">Update now</button></p>
-      <CheckGames
-        :done="toCheck.filter((g) => !isUnchecked(g, username)).length" :total="toCheck.length" :on="checking" :busy="checkBusy" :part="checkPart"
-        :failed="checkFailed" :problem="checkProblem" @start="checker.start" @stop="checker.stop"
+    <div v-show="home" class="page">
+      <HomeHero
+        ref="hero" :ready="!!games" :due="puzzles.due.length" :next-in="puzzles.next && puzzles.next - today" :fresh="fresh.length"
+        :empty="!listed.length" :busy="getting" :earned="earned"
+        @solve="practise(puzzles.due)" @review="practise(fresh, true)" @sync="getNew"
+      >
+        <NameForm :username="username" :busy="getting" :error="nameError" @submit="getFor" @edit="nameError = ''" />
+      </HomeHero>
+      <button class="dots" aria-label="Menu" aria-haspopup="dialog" @click="openMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg></button>
+      <HomeMessage :message="message" :busy="getting" />
+      <template v-if="games">
+        <GameList v-if="listed.length" :games="listed" :username="username" :today="today" :busy="getting" :news="news" :progress="progress" @open="openSaved" @sync="getNew" />
+        <FirstSteps v-else @demo="openDemo" @paste="openMenu('paste')" @sync="openSync" />
+      </template>
+      <HomeMenu
+        ref="menu" :username="username" :sync="devices?.active ? devices.label || 'On' : 'Off'" :checking="checking" :check-state="checkState" :busy="getting" :name-error="nameError"
+        @paste="openPasted" @name="getFor" @edit-name="nameError = ''" @open-sync="openSync" @check="$event ? checker.start() : checker.stop()" @demo="openDemo"
       />
-      <SyncGames v-if="games" ref="sync" :username="username" :known="knownUrls" :main="!puzzles.due.length && !fresh.length" @username="setUsername" @saved="onNewGames">
-        <button type="button" class="link" :aria-expanded="pasting" @click="pasting = !pasting">Paste a game</button>
-      </SyncGames>
-      <PasteGame v-show="pasting" @open="openPasted" />
-      <p v-if="devices?.stopped" class="stopped" role="alert"><strong>Sync stopped.</strong> {{ devices.stopped }} <button type="button" class="link" @click="openSync">Fix sync</button></p>
-      <GameList v-if="games" :games="listed" :username="username" @open="openSaved" />
-      <div class="extras">
-        <button v-if="listed.length" type="button" class="link" @click="openDemo">Open the demo</button>
-        <button v-if="devices?.label" type="button" class="link sync" @click="openSync">{{ devices.label }}</button>
-      </div>
     </div>
     <SyncDevices v-if="games" ref="devices" :username="username" :open="syncing" @synced="onSynced" @close="close" />
   </main>
 </template>
 
 <style scoped>
-.storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--pink); color: #fff; }
-.update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; margin: 0 -1.25rem .5rem; padding: .25rem 1.25rem; background: var(--tint); }
-.stopped { margin: 1rem -1.25rem 0; padding: .75rem 1.25rem .25rem; background: var(--pink); color: #fff; }
-.stopped .link { display: block; color: inherit; }
-.extras { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .75rem; margin-top: .75rem; font-size: .875rem; }
-.sync { font-variant-numeric: tabular-nums; }
-.hero { position: relative; display: flex; flex-direction: column; min-height: 27rem; margin: 0 -1.25rem .5rem; padding: 0 1.25rem 1.5rem; overflow: hidden; background: var(--ink); color: #fff; }
-.hero :focus-visible { outline-color: #fff; }
-.hero > :not(.walker, .queen) { position: relative; }
-.logo { font-size: 1.75rem; }
-.logo svg { height: .82em; margin-right: .06em; fill: var(--lime); }
-.hero h2 { margin: .5rem 0 0; font-size: 2.625rem; }
-.hero h2.words { max-width: 14rem; margin-top: 2.5rem; font-size: 3.25rem; }
-.hero p { text-wrap: balance; max-width: 14.5rem; margin: .75rem 0 1.25rem; font-size: 1.0625rem; }
-/* One word on each line leaves the right side to the piece. */
-.hero h2.stacked { max-width: 10rem; }
-.hero .main { width: 100%; margin-top: auto; }
-.hero .demo { min-height: 60px; margin-top: auto; border-radius: 16px; font-size: 1.125rem; }
-.hero .second { min-height: 52px; margin-top: .75rem; }
-.hero .main + .demo { margin-top: .75rem; }
-.count { display: block; width: max-content; margin-left: -.04em; font-size: 13rem; line-height: .85; }
-.count[data-digits='2'] { font-size: 9rem; line-height: 1; }
-.count[data-digits='3'] { font-size: 6rem; line-height: 1.2; }
-/* The piece is as tall as the text beside it (--h) and stands on the same line (--base): the first three
-   lines of the heading, or the number of puzzles. Its right edge is level with the button.
-   Everything shrinks towards one point near the top, so a smaller pawn is also further away. */
-.walker { --h: 8.875rem; --base: 15.75rem; position: absolute; top: calc(var(--base) - 1.068 * var(--h)); right: calc(1.25rem - .283 * var(--h)); height: calc(var(--h) / .57); aspect-ratio: 3 / 4; transform-origin: 50% 9%; scale: .57; fill: var(--lime); pointer-events: none; }
-.walker[data-digits='1'] { --h: 9.3125rem; --base: 14.875rem; }
-.walker[data-digits='2'] { --h: 6.4375rem; --base: 12.3125rem; }
-.walker[data-digits='3'] { --h: 4.3125rem; --base: 10.3125rem; }
-.pawn { position: absolute; left: 50%; height: 100%; translate: -50%; transform-origin: 50% 100%; }
-.waiting { fill: #fff; }
-.walking { animation: walk 2.5s both; }
-.walking .pawn { animation: land .3s .8s, land .3s 1.65s, land .3s 2.5s; }
-.promoted { animation: walk 2.5s both, last-step .55s 2.85s; }
-.promoted .pawn { opacity: 0; animation: stay 3.75s, land .3s .8s, land .3s 1.65s, land .3s 2.5s, crouch .35s 3.4s forwards; }
-/* As tall as the pawn, and on the same line. */
-.queen { position: absolute; top: 5.52rem; right: .43rem; width: 11.75rem; transform-origin: 50% 87%; fill: var(--lime); stroke: var(--ink); pointer-events: none; animation: crown 1s 3.7s both; }
-/* Three hops: .3 to .8, 1.15 to 1.65 and 2 to 2.5 seconds. */
-@keyframes walk {
-  0% { scale: .16; opacity: 0; } 12% { scale: .16; opacity: 1; translate: 0; animation-timing-function: ease-out; }
-  22% { scale: .21; translate: 0 -10.6%; animation-timing-function: ease-in; } 32%, 46% { scale: .26; translate: 0; animation-timing-function: ease-out; }
-  56% { scale: .33; translate: 0 -14.5%; animation-timing-function: ease-in; } 66%, 80% { scale: .4; translate: 0; animation-timing-function: ease-out; }
-  90% { scale: .485; translate: 0 -18%; animation-timing-function: ease-in; } 100% { scale: .57; translate: 0; }
+.storage-error { margin: 0 -1.25rem; padding: .75rem 1.25rem; background: var(--blunder); color: var(--on-blunder); }
+.page { position: relative; }
+.dots { position: absolute; top: .5rem; right: -.625rem; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; color: var(--home-text); fill: currentColor; }
+.dots svg { width: 26px; }
+.dots:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+/* A computer: two sides. */
+@media (min-width: 900px) {
+  .page { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .page > .hero { grid-row: 1 / 3; }
+  .page > :not(.hero, .dots, dialog) { grid-column: 2; width: 100%; max-width: 64rem; padding-inline: 2.5rem; }
+  .dots { position: fixed; top: .875rem; right: auto; left: calc(var(--side) - 4.25rem); }
 }
-@keyframes last-step { 0%, 100% { translate: 0; animation-timing-function: ease-out; } 50% { translate: 0 -18%; animation-timing-function: ease-in; } }
-@keyframes land { 35% { transform: scale(1.12, .86); } }
-@keyframes crouch { 100% { transform: scale(1.2, .78); } }
-@keyframes stay { from, to { opacity: 1; } }
-/* She starts where the pawn stood. */
-@keyframes crown { 0% { opacity: 0; transform: translate(1.72rem) scale(.7); } 6% { opacity: 1; } 55% { transform: scale(1.04); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .walking, .promoted, .walking .pawn, .promoted .pawn, .queen { animation: none; } }
 </style>

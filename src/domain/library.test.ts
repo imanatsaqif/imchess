@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { listGames, nextToCheck, mergeGame, reviewStatus, sideOf, timeLabel, toSavedGame, type SavedGame } from './library'
+import { guiltyPiece, listGames, nextToCheck, mergeGame, reviewStatus, sideOf, toSavedGame, type SavedGame } from './library'
 import { parsePgn } from './pgn'
 
 const pgn = (date: string, white = 'Owner', moves = '1. e4 e5 2. Nf3') =>
@@ -37,10 +37,6 @@ it('lists newest first and hides games synced for another username', () => {
   expect(listGames([old, other, fresh, undated], 'owner')).toEqual([undated, fresh, old])
 })
 
-it('names time controls', () => {
-  expect(['600', '180+2', '30', '90', '1/86400', '-', undefined].map(timeLabel)).toEqual(['10 min', '3 min + 2 s', '30 s', '1.5 min', 'Daily', undefined, undefined])
-})
-
 it('says where a game stands', () => {
   const status = (count: number, seen: number) => reviewStatus({
     analysis: {
@@ -49,11 +45,11 @@ it('says where a game stands', () => {
       reviewed: Object.fromEntries(Array.from({ length: seen }, (_, ply) => [ply, 'solved' as const])),
     },
   })
-  expect(reviewStatus({})).toEqual({ kind: 'unchecked', text: 'Not checked' })
+  expect(reviewStatus({})).toEqual({ kind: 'unchecked', text: 'Not checked yet' })
   expect(status(0, 0)).toEqual({ kind: 'clean', text: 'No blunders' })
-  expect(status(1, 0)).toEqual({ kind: 'open', text: '1 blunder' })
-  expect(status(5, 3)).toEqual({ kind: 'open', text: '3 of 5 reviewed' })
-  expect(status(2, 2)).toEqual({ kind: 'reviewed', text: '2 reviewed' })
+  expect(status(1, 0)).toEqual({ kind: 'open', text: '1 to review' })
+  expect(status(5, 3)).toEqual({ kind: 'open', text: '2 to review' })
+  expect(status(2, 2)).toEqual({ kind: 'reviewed', text: 'All reviewed' })
 })
 
 it('picks the newest unchecked game whose side is known', () => {
@@ -70,4 +66,14 @@ it('picks the newest unchecked game whose side is known', () => {
   const opponent = { ...checked, analysis: { ...checked.analysis, side: 'black' as const } }
   expect(nextToCheck([opponent], 'owner', new Set())).toBe(opponent)
   expect(nextToCheck([{ ...opponent, analysis: { ...opponent.analysis, reviewed: { 1: 'shown' as const } } }], 'owner', new Set())).toBeUndefined()
+})
+
+it('names the piece moved in the worst blunder', () => {
+  const blunder = (ply: number, drop: number) => ({ ply, before: 90, after: 90 - drop, drop, punishment: [], bestLine: [] })
+  const piece = (...blunders: ReturnType<typeof blunder>[]) =>
+    guiltyPiece({ pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 1-0', analysis: { side: 'white', blunders, reviewed: {} } })
+  expect(piece(blunder(0, 20), blunder(2, 40))).toBe('knight')
+  expect(piece(blunder(0, 50), blunder(2, 40))).toBe('pawn')
+  expect(piece(blunder(6, 30))).toBe('king')
+  expect(piece()).toBeUndefined()
 })

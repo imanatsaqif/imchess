@@ -586,3 +586,23 @@ The owner's game was compared with the 5 s reference run, the others with the an
 - How it was checked, and by whom: the AI counted the stored games, without printing names. The app reported a finished sync with the real GitHub repository afterwards.
 - Not checked: the results arriving on the phone.
 - Next: owner opens the app on the phone. Then step 5, patterns, in a new session.
+
+## 2026-12-28: two colour modes and a new top of Home
+- Asked by the owner: replace lime and black, which looked too much like Chess.com, and the tall top of Home with its badly placed piece. They chose the colours, the composition and the motion from prototypes first.
+- Done: Light (marigold and aubergine) and Dark (dusk) on every screen, from one list of roles in `src/style.css`. The choice is kept on the device. The app icon is a gold pawn on red.
+- Done: a lower top of Home with big text and a large dark piece cut off by the edge. The pawn hops in when the app opens, its head grows into the puzzle screen, and after a round it jumps out and lands as the queen. With reduced motion these are short fades.
+- What went wrong: at first the text touched the pawn's head in several states, and the queen could appear when the saved games could not be read. Both fixed. The owner disliked two versions of the colour switch; the next entry replaces it.
+- How it was checked, and by whom: the AI ran 128 unit tests and the build. In headless Chromium, with the demo games, it looked at Home and 21 other views in both modes at 360 x 640, 390 x 760 and 1280 x 800, and measured text contrast. A program read the sync code from the screenshots in both modes. The unit tests were not run again after the last change of the switch.
+- Not checked: the phone, the camera screen, and a screen reader.
+
+## 2026-12-29: Home redesigned
+- Asked by the owner: discuss every part of Home, then build it. They agreed to each part from a live mockup, one at a time, and turned down several games lists and a grain texture before.
+- Done, top: one main button at a time (Solve, Review or Get new games), a large number, and a faint chessboard behind it. The button now always covers the pawn's foot.
+- Done, games: cards with the piece moved in the worst blunder sticking out, six at first on a phone and twelve on a computer. Time controls are no longer shown, only stored.
+- Done, new games: the app gets them by itself when it opens, and again when it is resumed after 30 minutes. It says something only when games arrive.
+- Done, the rest: a "..." menu with three pawns for the colours, one place for messages, a new first screen, and two sides on a computer.
+- What went wrong: three checks failed because the tests themselves pressed a hidden button, looked too early, or did not wait for the page. They passed after the tests were corrected. The AI's own review found a message that said "No new games" although some had arrived; fixed.
+- How it was checked, and by whom: the AI ran 131 unit tests and the build. In headless Chromium, with example games and a pretend Chess.com, 20 checks of Home passed, and a full round of puzzles up to the queen. It looked at Home in both modes at 360 x 640, 390 x 760 and 1280 x 800, and measured the contrast of the red message.
+- Not checked: the phone (smoothness, the keyboard over the name field, the back button closing the menu), real Chess.com games, real sync, the "New version ready" message, a screen reader, and long names beside a piece in the app itself.
+- The README screenshots still show the old colours.
+- Next: not committed or published. The owner tries it and decides. Then the other pages, each in its own new session. Step 5, patterns, waits until the redesign is finished.

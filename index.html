@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#ffc21a">
+<script>
+  // Sets the colours before the first paint, so the wrong mode never flashes. The choice is saved by src/services/mode.ts.
+  {
+    let mode
+    try { mode = localStorage.getItem('imchess-mode') } catch {}
+    const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+    // The --home colour, for the bar above the page.
+    if (dark) document.querySelector('[name=theme-color]').content = '#8784c2'
+  }
+</script>
+<style>[data-mode='dark'] { color-scheme: dark; }</style>
 <meta name="robots" content="noindex">
 <title>imChess</title>
 <link rel="icon" href="./icon.svg">

@@ -94,11 +94,11 @@ dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 dd:last-child { margin-bottom: 0; }
 form { padding: 1rem; border-radius: 16px; background: var(--tint); }
 label { display: block; }
-a { color: var(--ink); }
-input { width: 100%; min-height: 48px; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; }
+a { color: var(--text); }
+input { width: 100%; min-height: 48px; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 2px solid var(--text); border-radius: 12px; background: var(--page); color: inherit; font: inherit; }
 form button { width: 100%; margin-top: .25rem; }
 .explain { width: 100%; }
 .hint { color: var(--muted); font-size: .9rem; }
-.error { color: var(--pink-text); }
+.error { color: var(--blunder-text); }
 .link { padding: 0 .25rem; border: 0; background: none; text-decoration: underline; }
 </style>

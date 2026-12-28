@@ -1,6 +1,6 @@
-import type { Blunder, Color } from './analysis'
+import { worst, type Blunder, type Color } from './analysis'
 import type { Explanation } from './coach'
-import type { Game } from './pgn'
+import { parsePgn, type Game } from './pgn'
 import type { Schedule } from './review'
 
 export type SavedAnalysis = {
@@ -76,23 +76,25 @@ export const isUnchecked = (g: SavedGame, username: string) =>
 export const nextToCheck = (games: SavedGame[], username: string, skipped: Set<string>) =>
   checkable(games, username).find((g) => isUnchecked(g, username) && !skipped.has(g.id))
 
-/** "600" is 10 min, "180+2" is 3 min + 2 s, "1/86400" is a daily game. */
-export function timeLabel(timeControl?: string): string | undefined {
-  if (timeControl?.includes('/')) return 'Daily'
-  const [, base, extra] = timeControl?.match(/^(\d+)(?:\+(\d+))?$/) ?? []
-  if (!base) return undefined
-  const start = +base < 60 ? `${base} s` : `${+(+base / 60).toFixed(1)} min`
-  return +extra ? `${start} + ${extra} s` : start
-}
-
 export type ReviewStatus = { kind: 'unchecked' | 'clean' | 'open' | 'reviewed'; text: string }
 
 /** Where a game stands: "open" means it still has blunders to review. */
 export function reviewStatus({ analysis }: Pick<SavedGame, 'analysis'>): ReviewStatus {
-  if (!analysis) return { kind: 'unchecked', text: 'Not checked' }
+  if (!analysis) return { kind: 'unchecked', text: 'Not checked yet' }
   const total = analysis.blunders.length
   const seen = Object.keys(analysis.reviewed).length
   if (!total) return { kind: 'clean', text: 'No blunders' }
-  if (seen >= total) return { kind: 'reviewed', text: `${total} reviewed` }
-  return { kind: 'open', text: seen ? `${seen} of ${total} reviewed` : `${total} ${total === 1 ? 'blunder' : 'blunders'}` }
+  if (seen >= total) return { kind: 'reviewed', text: 'All reviewed' }
+  return { kind: 'open', text: `${total - seen} to review` }
+}
+
+export type PieceName = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'
+const PIECES: Record<string, PieceName> = { N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king', O: 'king' }
+
+/** The piece moved in the game's worst blunder. */
+export function guiltyPiece({ pgn, analysis }: Pick<SavedGame, 'pgn' | 'analysis'>): PieceName | undefined {
+  const [blunder] = worst(analysis?.blunders ?? [], 1)
+  const parsed = blunder && parsePgn(pgn)
+  const move = parsed?.ok && parsed.game.moves[blunder.ply]
+  return move ? PIECES[move.san[0]] ?? 'pawn' : undefined
 }

@@ -145,27 +145,27 @@ watch([ply, practice], async () => {
 </template>
 
 <style scoped>
-header { display: flex; align-items: center; gap: .25rem; height: 3.5rem; margin: 0 -1.25rem; padding: 0 .5rem; background: var(--ink); color: #fff; font-weight: 700; }
+header { display: flex; align-items: center; gap: .25rem; height: 3.5rem; margin: 0 -1.25rem; padding: 0 .5rem; background: var(--work); color: var(--work-text); font-weight: 700; }
 header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-header :focus-visible { outline-color: #fff; }
+header :focus-visible { outline-color: var(--work-text); }
 .back, .flip { flex: none; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: none; color: inherit; }
 svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.stage { margin: 0 -1.25rem; background: var(--ink); }
+.stage { margin: 0 -1.25rem; background: var(--work); }
 /* In steps of 8 pixels, as the board library draws it. */
 /* Leaves room for the top, the move line and the buttons, so the whole game can be stepped through without scrolling. */
 .board { width: round(down, clamp(15rem, 100dvh - 23rem, 100%), 8px); margin: 0 auto; }
 /* The top is taller while a game is checked, or when it asks for the side. */
 .hero:is(.running, :has(fieldset)) ~ .stage .board { width: round(down, clamp(15rem, 100dvh - 25.5rem, 100%), 8px); }
-.blundered .board { --mark: rgb(217 0 89 / .45); }
+.blundered .board { --mark: var(--blunder-faint); }
 .hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .moves { position: relative; display: flex; gap: .125rem; margin: 0 -1.25rem; padding: 0 1.25rem; overflow-x: auto; scrollbar-width: none; list-style: none; font: 700 .9375rem 'Source Code Pro', ui-monospace, monospace; }
 .moves li { flex: none; display: flex; align-items: center; }
 .moves span { padding-left: .5rem; color: var(--muted); }
 .moves button { min-height: 44px; padding: 0 .5rem; border: 0; font: inherit; }
-.moves .blunder { color: var(--pink-text); }
-.moves button[aria-current] { background: var(--lime); }
-.moves .blunder[aria-current] { background: var(--pink); color: #fff; }
-.controls { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 2fr 2fr 1fr; gap: .5rem; margin: 0 -1.25rem; padding: .25rem 1.25rem .625rem; background: var(--bg); }
+.moves .blunder { color: var(--blunder-text); }
+.moves button[aria-current] { background: var(--best); color: var(--on-best); }
+.moves .blunder[aria-current] { background: var(--blunder); color: var(--on-blunder); }
+.controls { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 2fr 2fr 1fr; gap: .5rem; margin: 0 -1.25rem; padding: .25rem 1.25rem .625rem; background: var(--page); }
 .controls button { display: grid; place-items: center; min-height: 60px; padding: 0; }
 .summary { margin: 1.5rem 0 0; color: var(--muted); }
 @media (max-height: 700px) { header { height: 2.75rem; } header button { min-height: 44px; } .board { width: round(down, clamp(15rem, 100dvh - 16rem, 100%), 8px); } .hero:is(.running, :has(fieldset)) ~ .stage .board { width: round(down, clamp(15rem, 100dvh - 21.5rem, 100%), 8px); } }

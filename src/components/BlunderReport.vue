@@ -126,37 +126,37 @@ onBeforeUnmount(cancel)
 </template>
 
 <style scoped>
-.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 11.5rem; margin: -1px -1.25rem 0; padding: .25rem 1.25rem .875rem; overflow: hidden; background: var(--ink); color: #fff; }
-.hero :focus-visible { outline-color: #fff; }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 11.5rem; margin: -1px -1.25rem 0; padding: .25rem 1.25rem .875rem; overflow: hidden; background: var(--work); color: var(--work-text); }
+.hero :focus-visible { outline-color: var(--work-text); }
 .hero > :not(.piece) { position: relative; }
 h1 { max-width: 15rem; padding: 0; font-size: 1.75rem; line-height: 1.05; text-wrap: balance; }
 .hero h1:has(.number) { white-space: nowrap; }
-.number { margin-left: -.04em; color: var(--pink-on-ink); font-size: 4.5rem; line-height: .9; }
-.none { color: var(--lime); }
+.number { margin-left: -.04em; color: var(--blunder-light); font-size: 4.5rem; line-height: .9; }
+.none { color: var(--best); }
 .hero p { max-width: 13rem; margin: .25rem 0 0; text-wrap: pretty; overflow-wrap: anywhere; }
 .hero .main { width: 100%; margin-top: .75rem; }
-.hero .link { align-self: flex-start; color: #fff; }
-.piece { position: absolute; top: -.75rem; right: -3rem; width: min(13rem, 44vw); rotate: 8deg; fill: #fff; stroke: var(--ink); }
-.clean { fill: var(--lime); }
-.fallen { top: 0; rotate: -68deg; fill: var(--pink); animation: topple .7s cubic-bezier(.3, 0, .2, 1); }
+.hero .link { align-self: flex-start; color: inherit; }
+.piece { position: absolute; top: -.75rem; right: -3rem; width: min(13rem, 44vw); rotate: 8deg; fill: var(--work-text); stroke: var(--work); }
+.clean { fill: var(--best); }
+.fallen { top: 0; rotate: -68deg; fill: var(--blunder); animation: topple .7s cubic-bezier(.3, 0, .2, 1); }
 @keyframes topple { from { rotate: 0deg; translate: 0 -1rem; } 70% { rotate: -74deg; } }
-progress { appearance: none; width: 100%; height: 12px; margin: 1.25rem 0 .5rem; border: 0; border-radius: 6px; overflow: hidden; background: #3a3a3a; }
-progress::-webkit-progress-bar { background: #3a3a3a; }
-progress::-webkit-progress-value { background: var(--lime); }
-progress::-moz-progress-bar { background: var(--lime); }
+progress { appearance: none; width: 100%; height: 12px; margin: 1.25rem 0 .5rem; border: 0; border-radius: 6px; overflow: hidden; background: var(--track); }
+progress::-webkit-progress-bar { background: var(--track); }
+progress::-webkit-progress-value { background: var(--best); }
+progress::-moz-progress-bar { background: var(--best); }
 fieldset { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .75rem 0 0; padding: 0; border: 0; }
 legend { padding: 0; }
 label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; }
-input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--lime); }
+input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--best); }
 .list { margin-top: 1.5rem; }
 h2 { margin: 0 0 .25rem; }
 ol { margin: 0; padding: 0; list-style: none; }
 li + li { border-top: 2px solid var(--line); }
 li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding: 0; border: 0; border-radius: 0; background: none; }
 strong, .drop { font-family: 'Source Code Pro', ui-monospace, monospace; }
-.drop { color: var(--pink-text); }
+.drop { color: var(--blunder-text); }
 .tag { padding: .375rem .75rem; border-radius: 99px; background: var(--tint); font-size: .875rem; }
-.solved { background: var(--lime); }
+.solved { background: var(--best); color: var(--on-best); }
 /* On a short screen the board matters more than the drawing. */
 @media (max-height: 700px) {
   .hero { min-height: 0; padding-bottom: .625rem; }

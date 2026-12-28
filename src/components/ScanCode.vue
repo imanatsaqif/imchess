@@ -43,8 +43,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.camera { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 16px; background: #333; }
-.camera::after { content: ''; position: absolute; inset: 16%; border: 4px solid var(--lime); border-radius: 16px; }
+.camera { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 16px; background: var(--track); }
+.camera::after { content: ''; position: absolute; inset: 16%; border: 4px solid var(--best); border-radius: 16px; }
 video { display: block; width: 100%; height: 100%; object-fit: cover; }
 p { margin: 0; font-size: 1.0625rem; }
 </style>
